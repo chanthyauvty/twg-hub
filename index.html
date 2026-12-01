@@ -990,6 +990,18 @@ body.pop-open{overflow:hidden}
 /* ---- Hub emblem (leaf) instead of the school logo ---- */
 .sb-logo{background:none;width:42px;height:42px}.sb-logo img{width:42px;height:42px;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .hl-logo{background:none;border:0;width:68px;height:68px}.hl-logo img{width:68px;height:68px;border-radius:18px}
+
+/* ---- plans grouped by month → week ---- */
+.pl-month{margin-top:18px}
+.pl-tbl table{border-collapse:separate;border-spacing:0}
+.pl-tbl td.pl-wk{vertical-align:top;background:#f5f7fa;border-right:1px solid #e6eaf0;min-width:112px;padding-top:14px}
+.pl-tbl tr.pl-alt td.pl-wk{background:#eef3fa}
+.pl-wk b{display:block;font:700 14px var(--font-d);color:var(--xn)}.pl-wk small{display:block;color:var(--xmu);font-size:12px}
+.pl-now{display:inline-block;margin-top:6px;background:#e3f6ee;color:#12684d;border-radius:99px;padding:1px 9px;font:700 11px var(--font-d)}
+.pl-tbl tr.pl-first td{border-top:2px solid #dfe4ea}
+.pl-tbl tr.pl-alt td{background:#fbfcfe}
+.pl-day{white-space:nowrap}.pl-day b{display:block;font:700 13.5px var(--font-d);color:var(--xn)}.pl-day small{color:var(--xmu);font-size:12px}
+.pl-tbl tr.pl-today td:not(.pl-wk){background:#effaf5}.pl-tbl tr.pl-today td.pl-day{box-shadow:inset 3px 0 0 var(--xmint-d,#1fae82)}
 </style>
 </head>
 <body>
@@ -1753,15 +1765,42 @@ function renderPlans(r,person){
   if(!ro()){c.appendChild(f);r.appendChild(c);r.appendChild(h("div")).style.height="12px"}
   var list=S.plans.filter(function(p){return !person||p.member===person});
   if(!list.length){r.appendChild(emptyBox(person?mname(person)+" មិនទាន់មានផែនការ":"មិនទាន់មានផែនការ"));return}
-  var rows=list.slice().sort(function(a,b){return (a.date||"9").localeCompare(b.date||"9")}).map(function(p){var tr=h("tr");
-    tr.appendChild(td(mname(p.member)));var tc=td("");tc.appendChild(TYPES[p.type]?document.createTextNode(TYPES[p.type]):badge("badge-draft",p.type||"—"));tr.appendChild(tc);tr.appendChild(td(fdate(p.date),"num"));tr.appendChild(td(p.note||""));
-    tr.appendChild(td(p.status==="done"?badge("badge-open","បានធ្វើរួច"):badge("badge-review","គ្រោងទុក")));
-    var a=h("div");a.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
-    var tg=btn(p.status==="done"?"ត្រឡប់ជាគ្រោង":"សម្គាល់ថាបានធ្វើ","btn-ghost btn-sm",function(){put("plans",p.id,Object.assign({},p,{status:p.status==="done"?"planned":"done"}))});tg.hidden=!canEdit(p);
-    var d=btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបផែនការនេះ?",function(){del("plans",p.id)},"លុប")});d.hidden=!canEdit(p);
-    a.appendChild(tg);a.appendChild(d);tr.appendChild(td(a));return tr});
-  r.appendChild(tblWrap([["សមាជិក"],["ប្រភេទ"],["កាលបរិច្ឆេទ"],["កំណត់សម្គាល់"],["ស្ថានភាព"],[""]],rows));
+  /* grouped like the team's own plan sheets: month → week (Monday–Sunday, numbered inside the month) → day */
+  var sorted=list.slice().sort(function(a,b){return (a.date||"9").localeCompare(b.date||"9")||String(a.created).localeCompare(String(b.created))});
+  var groups=[],gi={};sorted.forEach(function(p){var k=/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")?p.date.slice(0,7):"none";if(!(k in gi)){gi[k]=groups.length;groups.push({k:k,list:[]})}groups[gi[k]].list.push(p)});
+  var today=todayIso(),tw=plWeek(today);
+  groups.forEach(function(g){
+    var done=g.list.filter(function(p){return p.status==="done"}).length,mh=h("div","mt-month pl-month");
+    mh.appendChild(h("b",null,g.k==="none"?"គ្មានកាលបរិច្ឆេទ":"ខែ"+KHM[+g.k.slice(5,7)-1]+" "+kh(g.k.slice(0,4))));
+    mh.appendChild(h("span",null,kh(g.list.length)+" ផែនការ · បានធ្វើ "+kh(done)));r.appendChild(mh);
+    var rows=[],lastW=null,wn=0;
+    g.list.forEach(function(p){var tr=h("tr"),w=g.k==="none"?null:plWeek(p.date);
+      if(!w||w.key!==lastW){wn++;lastW=w&&w.key;
+        var cnt=g.list.filter(function(x){var y=g.k==="none"?null:plWeek(x.date);return (y&&y.key)===(w&&w.key)}).length;
+        var wc=h("td","pl-wk");wc.rowSpan=cnt;
+        if(w){wc.appendChild(h("b",null,"សប្តាហ៍ទី"+kh(w.n)));wc.appendChild(h("small",null,kh(("0"+w.from).slice(-2))+"–"+kh(("0"+w.to).slice(-2))+" "+KHM[w.m]));
+          if(tw&&tw.key===w.key)wc.appendChild(h("span","pl-now","សប្តាហ៍នេះ"))}
+        else wc.appendChild(h("b",null,"—"));
+        tr.appendChild(wc);tr.classList.add("pl-first")}
+      if(wn%2===0)tr.classList.add("pl-alt");
+      if(p.date===today)tr.classList.add("pl-today");
+      var dc=td("","pl-day");if(w){dc.appendChild(h("b",null,WDAY[new Date(p.date+"T00:00:00").getDay()]));dc.appendChild(h("small",null,fdate(p.date)))}else dc.appendChild(h("small",null,"—"));tr.appendChild(dc);
+      if(!person)tr.appendChild(td(mname(p.member)));
+      var tc=td("");tc.appendChild(TYPES[p.type]?document.createTextNode(TYPES[p.type]):badge("badge-draft",p.type||"—"));tr.appendChild(tc);
+      tr.appendChild(td(p.note||""));
+      tr.appendChild(td(p.status==="done"?badge("badge-open","បានធ្វើរួច"):badge("badge-review","គ្រោងទុក")));
+      var a=h("div");a.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+      var tg=btn(p.status==="done"?"ត្រឡប់ជាគ្រោង":"សម្គាល់ថាបានធ្វើ","btn-ghost btn-sm",function(){put("plans",p.id,Object.assign({},p,{status:p.status==="done"?"planned":"done"}))});tg.hidden=!canEdit(p);
+      var d=btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបផែនការនេះ?",function(){del("plans",p.id)},"លុប")});d.hidden=!canEdit(p);
+      a.appendChild(tg);a.appendChild(d);tr.appendChild(td(a));rows.push(tr)});
+    var heads=[["សប្តាហ៍"],["ថ្ងៃ"]].concat(person?[]:[["សមាជិក"]]).concat([["ប្រភេទ"],["កំណត់សម្គាល់"],["ស្ថានភាព"],[""]]);
+    var tw2=tblWrap(heads,rows);tw2.classList.add("pl-tbl");r.appendChild(tw2)});
 }
+var WDAY=["អាទិត្យ","ច័ន្ទ","អង្គារ","ពុធ","ព្រហស្បតិ៍","សុក្រ","សៅរ៍"];
+/* week of the month, Monday to Sunday: 1 Dec 2026 (Tue) … 6 Dec = week 1; 7–13 Dec = week 2 … */
+function plWeek(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||""))return null;var y=+iso.slice(0,4),m=+iso.slice(5,7)-1,d=+iso.slice(8,10);
+  var off=(new Date(y,m,1).getDay()+6)%7,last=new Date(y,m+1,0).getDate(),n=Math.floor((d-1+off)/7)+1;
+  return {key:iso.slice(0,7)+"-w"+n,n:n,m:m,from:Math.max(1,(n-1)*7+1-off),to:Math.min(last,n*7-off)}}
 
 /* ---------- Lessons ---------- */
 /* ---------- Lesson-plan counts (template: member x grade x month, W1–W4) ---------- */
