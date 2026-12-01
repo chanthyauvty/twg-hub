@@ -922,6 +922,52 @@ body{color:var(--xn)}
 .hl-link{border:0;background:none;padding:4px 0;font:600 14px var(--font-d);color:#0f2a4a;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.hl-link:disabled{color:#5b6577;text-decoration:none;cursor:default}
 .hl-err{font-size:15px;color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:10px 14px}.hl-err[hidden]{display:none}
 .hl-foot{margin:8px 0 0;text-align:center;color:#94a3b8;font-size:12.5px}
+
+/* ---- timetables ---- */
+.tt-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.tt-bar select{max-width:280px}
+.tt-info{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:0 0 12px}.tt-info b{font:700 17px var(--font-d);color:var(--xn)}.tt-info span{color:var(--xmu);font-size:13px}.tt-info .tt-hint{color:#12805c}
+.tt-wrap{overflow:auto;padding:6px}
+table.tt{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.tt th{background:#f5f7fa;color:var(--xmu);font:700 12.5px var(--font-d);padding:9px 4px;border-radius:10px;text-align:center;border:0}
+.tt td{height:48px;border-radius:12px;vertical-align:middle;text-align:center;padding:4px 6px;border:0}
+.tt td.tt-p{width:84px;background:#f5f7fa}.tt-p b{display:block;font:700 13.5px var(--font-d);color:var(--xn)}.tt-p small{font-size:10.5px;color:var(--xmu)}
+.tt td.tt-e{background:#fbfcfe;box-shadow:inset 0 0 0 1px #eef1f6}
+.tt td.tt-click{cursor:pointer;transition:background .15s,box-shadow .15s,transform .15s}
+.tt td.tt-e.tt-click:hover{background:#eefaf5;box-shadow:inset 0 0 0 1.5px #9fdcc5}
+.tt td.tt-s.tt-click:hover{box-shadow:inset 0 0 0 2px rgba(15,42,74,.22);transform:translateY(-1px)}
+.tt-s b{display:block;font:700 13.5px var(--font-d)}.tt-s small{font-size:11px;opacity:.85}
+.tt .g7,.tt-chip.g7{background:#dff4f3;color:#0e5e63}.tt .g8,.tt-chip.g8{background:#e3f6ee;color:#12684d}.tt .g9,.tt-chip.g9{background:#fff2da;color:#7a5410}
+.tt .g10,.tt-chip.g10{background:#f0e9ff;color:#523a8c}.tt .g11,.tt-chip.g11{background:#ffe9ee;color:#8c2a3d}.tt .g12,.tt-chip.g12{background:#e2eafa;color:#1d3f6e}
+.tt .g0,.tt-chip.g0{background:#eef2f7;color:#334155}
+.tt .duty,.tt-chip.duty{background:repeating-linear-gradient(45deg,#f3f5f8,#f3f5f8 6px,#e9edf3 6px,#e9edf3 12px);color:#475569}
+.tt-br td{height:auto;background:#f5f7fa;color:var(--xmu);font-size:11.5px;padding:3px;border-radius:8px}
+.tt-team td.tt-tc{vertical-align:top;text-align:left;background:#fbfcfe;box-shadow:inset 0 0 0 1px #eef1f6;height:auto;min-height:48px}
+.tt-chip{display:inline-block;margin:2px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.tt-ed{margin-top:14px;border-left:4px solid var(--xmint-d)!important}
+.tt-imp{margin-bottom:16px}.tt-imp select.f{min-width:170px;padding:6px 8px}
+.tt-err{color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:8px 12px}
+@media print{.tt td{height:34px}.tt-wrap{padding:0}table.tt{min-width:0}}
+/* ---- absence · leave · mission · late ---- */
+.ab-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ab-tile{border-radius:14px;padding:12px 14px;background:#f8fafc;border-top:4px solid var(--ab)}.ab-tile b{display:block;font:700 26px var(--font-d);color:var(--xn)}.ab-tile span{font-size:12.5px;color:var(--xmu)}
+.ab-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 34px;gap:10px;align-items:center;padding:4px 0}
+.ab-n{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ab-bar{display:flex;gap:2px;height:14px}.ab-bar i{display:block;height:100%;border-radius:3px;min-width:3px;outline:none}.ab-v{text-align:right;font:700 13px var(--font-d)}
+.ab-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.ab-filter select{max-width:240px}
+.ab-card{margin-bottom:10px;border-left:5px solid var(--ab)!important}
+.ab-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ab-top b{font:700 15px var(--font-d)}
+.ab-badge{background:var(--ab);color:#fff;border-radius:99px;padding:1px 11px;font:700 12px var(--font-d)}.ab-badge.t-leave,.ab-type.t-leave.on{color:#0f2a4a}
+.ab-when{color:var(--xmu);font-size:13px}.ab-reason{margin-top:6px;font-size:13.5px}.ab-aff{margin-top:4px;font-size:12px;color:var(--xmu)}.ab-act{display:flex;gap:6px;margin-top:8px}
+.ab-form{margin-bottom:16px;border-top:4px solid var(--ab)!important}
+.ab-types{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.ab-type{border:1.5px solid var(--ab);color:var(--xn);background:#fff;border-radius:99px;padding:7px 18px;font:700 13.5px var(--font-d);cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.ab-type:hover{transform:translateY(-1px)}.ab-type.on{background:var(--ab);color:#fff}
+.ab-form .form{align-items:end}.ab-form .form select.f{height:54px}
+.ab-rw{margin-top:8px}.ab-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.ab-q{border:1px solid var(--xbd);background:#fff;border-radius:99px;padding:4px 12px;font:600 12.5px var(--font-d);color:var(--xn);cursor:pointer}.ab-q.on{background:var(--xn);color:#fff;border-color:var(--xn)}
+.ab-affbox{margin-top:12px;background:#f8fafc;border-radius:12px;padding:10px 14px;font-size:12.5px}.ab-affbox b{display:block;margin-bottom:4px}.ab-affbox ul{margin:0;padding-left:18px}.ab-affbox span{color:var(--xmu)}
+@media (max-width:767px){.ab-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  table.tt{min-width:600px}.tt td.tt-p,.tt th.tt-p{position:sticky;left:0;z-index:2;width:62px}.tt td.tt-p{box-shadow:4px 0 6px -4px rgba(15,42,74,.18)}
+  .ab-filter .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.ab-filter .seg button{white-space:nowrap;flex:0 0 auto}}
 </style>
 </head>
 <body>
@@ -1111,9 +1157,9 @@ var CRIT=[
   [33,"បានសម្តែងអាកប្បកិរិយាពេញចិត្តក្នុងម៉ោងសិក្សាកម្រិតណា ?"]]}
 ];
 var NCRIT=CRIT.reduce(function(a,s){return a+s.q.length},0);
-var NAV=[["ក្រុមការងារ"],["home","ទំព័រដើម","home"],["members","សមាជិក","users"],["teamplan","ផែនការក្រុម","spark"],["lessons","កិច្ចតែងការ","lesson"],["meetings","ប្រជុំ","meet"],["observe","ការសង្កេត","eye"],["វាយតម្លៃ"],["exams","ប្រឡងអនឡាញ","exam"],["pisa","PISA CBA","pisa"],["ការគ្រប់គ្រង","admin"],["admin","ការគ្រប់គ្រង","gear","admin"]];
-var COLS=["members","plans","lessons","meetings","observations","teamplans","lessoncounts"];
-var S={members:[],plans:[],lessons:[],meetings:[],observations:[],teamplans:[],lessoncounts:[]};
+var NAV=[["ក្រុមការងារ"],["home","ទំព័រដើម","home"],["members","សមាជិក","users"],["teamplan","ផែនការក្រុម","spark"],["lessons","កិច្ចតែងការ","lesson"],["meetings","ប្រជុំ","meet"],["observe","ការសង្កេត","eye"],["timetable","កាលវិភាគ","plan"],["absence","អវត្តមាន · ច្បាប់","clock"],["វាយតម្លៃ"],["exams","ប្រឡងអនឡាញ","exam"],["pisa","PISA CBA","pisa"],["ការគ្រប់គ្រង","admin"],["admin","ការគ្រប់គ្រង","gear","admin"]];
+var COLS=["members","plans","lessons","meetings","observations","teamplans","lessoncounts","timetables","absences"];
+var S={members:[],plans:[],lessons:[],meetings:[],observations:[],teamplans:[],lessoncounts:[],timetables:[],absences:[]};
 var GENDERS=[["","—"],["ប្រុស","ប្រុស"],["ស្រី","ស្រី"]];
 var ME={email:"",isAdmin:false},LINKS={exam:"",pisa:""},pending=0,OB=null;
 var mut=0;          /* bumped on every local change; a refresh that started before it is stale */
@@ -1148,7 +1194,7 @@ function ro(){return !!YR.readonly}
 function roStop(){if(!ro())return false;toast("ឆ្នាំសិក្សា "+kh(YR.viewing)+" មើលបានតែប៉ុណ្ណោះ");return true}
 /* reference month: today for the current year; for an older year, its last month with lesson-plan data (or its August) */
 function ymRef(){if(!ro())return ymNow();var m=S.lessoncounts.map(function(x){return x.month}).filter(Boolean).sort().pop();return m||(String(YR.viewing).slice(5,9)+"-08")}
-function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
+function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TTV.edit=null;TTV.imp=null;ABV.form=null;TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
 function newYearDialog(){
   var y0=+String(YR.current||ymNow()).slice(0,4)+1,inp=h("input");inp.className="dl-year";inp.value=y0+"-"+(y0+1);inp.setAttribute("aria-label","ឆ្នាំសិក្សាថ្មី");
   inp.style.cssText="display:block;width:100%;margin:0 0 14px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit";
@@ -1359,7 +1405,7 @@ function renderHome(r){
   needAssess("exam");needAssess("pisa");
   var T=X.T,att=X.att,pe=pendingOf("exam"),pp=pendingOf("pisa");
   var items=[["members","users","សមាជិក"],["teamplan","spark","ផែនការក្រុម"],["lessons","lesson","កិច្ចតែងការ"],["meetings","meet","ប្រជុំ"],
-    ["observe","eye","ការសង្កេត"],["exams","exam","ប្រឡងអនឡាញ",pe],["pisa","pisa","PISA CBA",pp]];
+    ["observe","eye","ការសង្កេត"],["timetable","plan","កាលវិភាគ"],["absence","clock","អវត្តមាន"],["exams","exam","ប្រឡងអនឡាញ",pe],["pisa","pisa","PISA CBA",pp]];
   if(ME.isAdmin)items.push(["admin","gear","ការគ្រប់គ្រង"]);
   var dock=h("nav","dock strip");dock.setAttribute("aria-label","ផ្នែកនានា");
   items.forEach(function(x){var b=h("button","dock-it");b.type="button";b.setAttribute("data-k",x[0]);
@@ -1872,6 +1918,347 @@ function renderLessons(r){
     var lk=h("span");if(l.link&&l.link.indexOf("https://")===0){var a=h("a",null,"បើក");a.href=l.link;a.target="_blank";a.rel="noopener noreferrer";lk.appendChild(a)}tr.appendChild(td(lk));
     var d=btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបកំណត់ត្រាកិច្ចតែងការនេះ?",function(){del("lessons",l.id)},"លុប")});d.hidden=!canEdit(l);tr.appendChild(td(d));return tr});
   r.appendChild(tblWrap([["សមាជិក"],["មេរៀន"],["ថ្នាក់"],["កាលបរិច្ឆេទ"],["ឯកសារ"],[""]],rows));
+}
+
+/* ---------- aSc Timetables PDF reader (pure functions; tested on the team PDF) ---------- */
+/* aSc Timetables (PDF, one teacher per page) → {name, phone, slots:[{d,p,n,cls,room,kind}]}.
+   items: [{str, x, y (from the top), size}] of one page. d: 0=Mon … 5=Sat; p: period 1–11; n: periods; kind: ""|"O"|"OE"|"duty". */
+function ttParsePage(items,rects){
+  var DAYS=["Mo","Tu","We","Th","Fr","Sa"],hx=[],hy=0,rows=[],res={name:"",phone:"",slots:[]};
+  items.forEach(function(it){var s=it.str.trim();var di=DAYS.indexOf(s);if(di>=0&&it.size>12&&it.y<130){hx[di]=it.x;hy=it.y}
+    if(/^(\d{1,2}|\d{1,2}\/\d{1,2})\.$/.test(s)&&it.x<80)rows.push({lab:s.slice(0,-1),y:it.y})});
+  if(hx.filter(function(v){return v!=null}).length<5||rows.length<5)return null;
+  rows.sort(function(a,b){return a.y-b.y});
+  /* a day column starts a little left of its header text: the cell label sits at the column's left edge (~0.36 column) */
+  var colW=(hx[5]!=null?(hx[5]-hx[0])/5:(hx[4]-hx[0])/4);
+  var col=function(x){var c=0;for(var i=0;i<6;i++)if(hx[i]!=null&&x>=hx[i]-0.38*colW)c=i;return c};
+  var bounds=rows.map(function(r,i){var prev=i?rows[i-1].y:r.y-(rows[1].y-rows[0].y),next=i<rows.length-1?rows[i+1].y:r.y+(r.y-rows[i-1].y);return [(prev+r.y)/2,(r.y+next)/2]});
+  var rowAt=function(y){for(var i=0;i<rows.length;i++)if(y>=bounds[i][0]&&y<bounds[i][1])return i;return y<bounds[0][0]?0:rows.length-1};
+  var period=function(ri){return /^\d+$/.test(rows[ri].lab)?+rows[ri].lab:0};
+  var clean=function(s){return String(s).replace(/\u0000/g,"").trim()};
+  var top=rows[0].y-20;
+  /* teacher name (large text above the grid) and phone */
+  var head=items.filter(function(it){return it.size>15&&it.y<hy-15&&it.y>35}).sort(function(a,b){return a.x-b.x});
+  head.forEach(function(it){var s=clean(it.str);if(/^[\d ]{8,}$/.test(s))res.phone=s.replace(/\s+/g," ");else res.name+=s});
+  var cells=items.filter(function(it){return it.y>top});
+  var near=function(test,c,y0,y1){var best=null;cells.forEach(function(it){var s=clean(it.str);if(!test(s))return;if(col(it.x)!==c||it.y<=y0||it.y>y1)return;if(!best||it.y<best.y)best=it});return best};
+  /* the drawn cell box (if the PDF has them) gives the exact number of periods */
+  var boxSpan=function(x,y){var best=null;(rects||[]).forEach(function(b){if(b.w<colW*0.8||b.w>colW*1.2)return;
+      if(x<b.x||x>b.x+b.w||y<b.top||y>b.top+b.h)return;if(!best||b.h<best.h)best=b});
+    if(!best)return 0;var rh=(rows[rows.length-1].y-rows[0].y)/(rows.length-1); /* one row's height */
+    var a=rowAt(best.top+rh/2),z=rowAt(best.top+best.h-rh/2),n=0;for(var ri=a;ri<=z;ri++)if(period(ri))n++;return n};
+  var isCls=function(s){return /^\d{1,2}NGS-[A-Z0-9]+$/.test(s)},isRoom=function(s){return /^[A-Z]-\d{1,2}$/.test(s)};
+  cells.forEach(function(it){var s=clean(it.str);
+    var teach=s==="ជី",duty=s==="ប"&&cells.some(function(o){return clean(o.str)==="ការ"&&Math.abs(o.y-it.y)<1&&o.x>it.x&&o.x-it.x<25});
+    if(!teach&&!duty)return;
+    var c=col(it.x),r0=rowAt(it.y+1),p0=period(r0);if(!p0)return;
+    if(duty){res.slots.push({d:c,p:p0,n:boxSpan(it.x+1,it.y+1)||1,cls:"",room:"",kind:"duty"});return}
+    var kind="";cells.forEach(function(o){var t=clean(o.str);if((t==="O"||t==="OE")&&Math.abs(o.y-it.y)<1&&o.x>it.x&&o.x-it.x<45)kind=t});
+    var cl=near(isCls,c,it.y,it.y+40);if(!cl)return;
+    var rm=near(isRoom,c,cl.y,cl.y+30);
+    var r1=rowAt((rm||cl).y),n=0;for(var ri=r0;ri<=r1;ri++)if(period(ri))n++;
+    n=boxSpan(it.x+1,it.y+1)||n;
+    res.slots.push({d:c,p:p0,n:Math.max(1,n),cls:clean(cl.str),room:rm?clean(rm.str):"",kind:kind});
+  });
+  res.slots.sort(function(a,b){return a.d-b.d||a.p-b.p});
+  return res;
+}
+/* consonant skeleton for matching broken Khmer names to members */
+function ttSkel(s){return String(s||"").replace(/[^ក-ឳ]/g,"")}
+function ttSimilar(a,b){a=ttSkel(a);b=ttSkel(b);if(!a||!b)return 0;var m=[],i,j;for(i=0;i<=a.length;i++){m[i]=[0];for(j=1;j<=b.length;j++)m[i][j]=i?(a[i-1]===b[j-1]?m[i-1][j-1]+1:Math.max(m[i-1][j],m[i][j-1])):0}
+  return m[a.length][b.length]/Math.max(a.length,b.length)}
+
+/* cell boxes from the page's drawing operators → [{x,w,top,h}] in the same coordinates as the text */
+function ttRects(ol,OPS,pageH){
+  var ctm=[1,0,0,1,0,0],stack=[],out=[];
+  var mul=function(m,n){return [m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]};
+  ol.fnArray.forEach(function(f,i){var a=ol.argsArray[i];
+    if(f===OPS.save)stack.push(ctm.slice());else if(f===OPS.restore)ctm=stack.pop()||ctm;else if(f===OPS.transform)ctm=mul(ctm,a);
+    else if(f===OPS.constructPath){var ops=a[0],c=a[1],k=0;ops.forEach(function(op){
+      if(op===OPS.rectangle){var x=c[k],y=c[k+1],w=c[k+2],h=c[k+3];k+=4;
+        var X=ctm[0]*x+ctm[4],Y=ctm[3]*y+ctm[5],W=ctm[0]*w,H=ctm[3]*h,top=pageH-Math.max(Y,Y+H),bot=pageH-Math.min(Y,Y+H);
+        out.push({x:Math.min(X,X+W),w:Math.abs(W),top:top,h:bot-top})}
+      else if(op===OPS.moveTo||op===OPS.lineTo)k+=2;else if(op===OPS.curveTo)k+=6;else if(op===OPS.curveTo2||op===OPS.curveTo3)k+=4})}});
+  return out.filter(function(r){return r.h>10&&r.w>40});
+}
+
+/* ---------- Timetables (typed in, or read from the aSc Timetables PDF) ---------- */
+var KDAY=["ច័ន្ទ","អង្គារ","ពុធ","ព្រហស្បតិ៍","សុក្រ","សៅរ៍"];
+var PERIODS=["7:30-8:15","8:20-9:05","9:25-10:10","10:15-11:00","12:30-13:15","13:20-14:05","14:25-15:10","15:15-16:00","16:10-16:55","17:10-17:55","18:10-18:55"];
+var PBREAK={2:"សម្រាកចេញលេង",4:"អាហារថ្ងៃត្រង់",6:"សម្រាកចេញលេង"}; /* shown after these periods */
+var TTV={view:"one",member:"",edit:null,imp:null};
+function ttRow(member){return S.timetables.find(function(t){return t.member===member})}
+function ttSlots(member){var t=ttRow(member);if(!t)return [];try{return (JSON.parse(t.data||"{}").slots||[])}catch(e){return []}}
+function canEditTT(member){return !ro()&&(ME.isAdmin||(!!member&&meId()===member))}
+function pStart(p){var t=PERIODS[p-1].split("-")[0].split(":");return +t[0]*60+(+t[1])}
+function gradeOf(cls){var m=/^(\d{1,2})NGS/.exec(cls||"");return m?+m[1]:0}
+function shortName(m){var p=String(m.name||"").trim().split(/\s+/);return p[p.length-1]||m.name}
+function slotLabel(s){return s.kind==="duty"?"ប្រចាំការនៅការិយាល័យ":s.cls+(s.kind?" ("+s.kind+")":"")}
+function ttSave(member,slots,source,phone){
+  var t=ttRow(member);
+  put("timetables","tt"+member,{member:member,data:JSON.stringify({slots:slots}),source:source||(t&&t.source)||"manual",phone:phone!=null?phone:(t?t.phone||"":""),created:t?t.created:String(Date.now()),updated:String(Date.now())});
+}
+/* occupancy grid for one teacher: occ[d][p] = slot (first period) | "x" (covered) */
+function ttOcc(slots){var occ=[0,1,2,3,4,5].map(function(){return {}});
+  slots.forEach(function(s){for(var i=0;i<s.n;i++){var p=s.p+i;if(p>11)break;if(i&&PBREAK[p-1]){/* never draw across a break row */break}occ[s.d][p]=i?"x":s}});return occ}
+function renderTimetable(r){
+  var seg=h("div","seg no-print");[["one","តាមឈ្មោះ"],["team","ទាំងក្រុម"]].forEach(function(x){var b=h("button",TTV.view===x[0]?"on":"",x[1]);b.type="button";
+    b.addEventListener("click",function(){TTV.view=x[0];TTV.edit=null;render(true)});seg.appendChild(b)});
+  var withTT=S.members.filter(function(m){return ttSlots(m.id).length}).length;
+  r.appendChild(pageHead("កាលវិភាគ","មាន "+kh(withTT)+" / "+kh(S.members.length)+" នាក់ · ឆ្នាំសិក្សា "+kh(YR.viewing||YR.current||""),seg));
+  if(!S.members.length){r.appendChild(needMembers());return}
+  if(!TTV.member||!S.members.some(function(m){return m.id===TTV.member}))TTV.member=meId()||S.members.slice().sort(memberCmp)[0].id;
+  var bar=h("div","tt-bar no-print");
+  if(TTV.view==="one"){var ms=h("select","f");ms.setAttribute("aria-label","គ្រូ");S.members.slice().sort(memberCmp).forEach(function(m){var o=h("option",null,m.name+(m.id===meId()?" (អ្នក)":""));o.value=m.id;ms.appendChild(o)});
+    ms.value=TTV.member;ms.addEventListener("change",function(){TTV.member=ms.value;TTV.edit=null;render(true)});bar.appendChild(ms)}
+  var sp=h("span");sp.style.flex="1";bar.appendChild(sp);
+  if(!ro())bar.appendChild(btn("⬆ នាំចូលពី PDF (aSc)","btn-ghost btn-sm",function(){TTV.imp={stage:"pick"};render(true)}));
+  bar.appendChild(btn("បោះពុម្ព","btn-ghost btn-sm",function(){window.print()}));
+  r.appendChild(bar);
+  if(TTV.imp)r.appendChild(ttImportPanel());
+  if(TTV.view==="team"){r.appendChild(ttTeamGrid());return}
+  var m=S.members.find(function(x){return x.id===TTV.member}),slots=ttSlots(TTV.member),ed=canEditTT(TTV.member);
+  var teach=slots.filter(function(s){return s.kind!=="duty"}),hours=teach.reduce(function(a,s){return a+s.n},0);
+  var classes=teach.map(function(s){return s.cls}).filter(function(c,i,a){return a.indexOf(c)===i}).sort(function(a,b){return gradeOf(b)-gradeOf(a)||a.localeCompare(b)});
+  var info=h("div","tt-info");info.appendChild(h("b",null,m.name));
+  info.appendChild(h("span",null,slots.length?"បង្រៀន "+kh(hours)+" ម៉ោង/សប្តាហ៍ · "+kh(classes.length)+" ថ្នាក់"+(classes.length?" ("+classes.join(", ")+")":""):"មិនទាន់មានកាលវិភាគ"));
+  var t=ttRow(TTV.member);if(t&&t.phone)info.appendChild(h("span",null,"ទូរស័ព្ទ "+t.phone));
+  if(ed)info.appendChild(h("span","tt-hint no-print","ចុចលើក្រឡា ដើម្បីបន្ថែម ឬកែ"));
+  r.appendChild(info);
+  r.appendChild(ttGrid(slots,ed?function(d,p,s){TTV.edit={d:d,p:p,s:s||null};render(true)}:null));
+  if(TTV.edit&&ed)r.appendChild(ttEditor(TTV.member,slots));
+}
+function ttGrid(slots,onCell){
+  var occ=ttOcc(slots),w=h("div","tbl-wrap tt-wrap"),t=h("table","tt");
+  var hr=h("tr");hr.appendChild(h("th","tt-p",""));KDAY.forEach(function(d){hr.appendChild(h("th",null,d))});t.appendChild(hr);
+  for(var p=1;p<=11;p++){(function(p){
+    var tr=h("tr"),lab=h("td","tt-p");lab.appendChild(h("b",null,kh(p)));lab.appendChild(h("small",null,PERIODS[p-1]));tr.appendChild(lab);
+    for(var d=0;d<6;d++){(function(d){var o=occ[d][p];if(o==="x")return;
+      var td=h("td");
+      if(o){var n=0;for(var i=0;i<o.n;i++){if(i&&PBREAK[p+i-1])break;n++}td.rowSpan=n;
+        var g=gradeOf(o.cls);td.className="tt-s"+(o.kind==="duty"?" duty":" g"+g);
+        td.appendChild(h("b",null,o.kind==="duty"?"ប្រចាំការ":o.cls));
+        var sm=h("small",null,o.kind==="duty"?"នៅការិយាល័យ":[o.room,o.kind].filter(Boolean).join(" · "));td.appendChild(sm);
+        td.title=KDAY[d]+" ម៉ោង "+p+(n>1?"–"+(p+n-1):"")+" · "+slotLabel(o)+(o.room?" · "+o.room:"")}
+      else td.className="tt-e";
+      if(onCell){td.classList.add("tt-click");td.tabIndex=0;td.addEventListener("click",function(){onCell(d,p,o||null)});
+        td.addEventListener("keydown",function(e){if(e.key==="Enter")onCell(d,p,o||null)})}
+      tr.appendChild(td)})(d)}
+    t.appendChild(tr);
+    if(PBREAK[p]){var br=h("tr","tt-br"),bc=h("td",null,PBREAK[p]);bc.colSpan=7;br.appendChild(bc);t.appendChild(br)}
+  })(p)}
+  w.appendChild(t);return w;
+}
+function ttEditor(member,slots){
+  var E=TTV.edit,s=E.s||{d:E.d,p:E.p,n:1,cls:"",room:"",kind:""},c=h("div","card tt-ed no-print");
+  c.appendChild(h("h4",null,(E.s?"កែម៉ោងបង្រៀន":"បន្ថែមម៉ោងបង្រៀន")+" · "+KDAY[s.d]+" ម៉ោងទី "+kh(s.p)));
+  var f=h("div","form");
+  var ks=selectF("tt_kind",[["","បង្រៀន"],["O","បង្រៀន O"],["OE","បង្រៀន OE"],["duty","ប្រចាំការនៅការិយាល័យ"]]);ks.value=s.kind||"";f.appendChild(labeled("ប្រភេទ",ks,"tt_kind"));
+  var cl=inputF("tt_cls","ឧ. 12NGS-A");cl.querySelector("input").value=s.cls||"";f.appendChild(labeled("ថ្នាក់",cl,"tt_cls"));
+  var rm=inputF("tt_room","ឧ. B-3");rm.querySelector("input").value=s.room||"";f.appendChild(labeled("បន្ទប់",rm,"tt_room"));
+  var ns=selectF("tt_n",[["1","១ ម៉ោង"],["2","២ ម៉ោង"],["3","៣ ម៉ោង"]]);ns.value=String(s.n||1);f.appendChild(labeled("រយៈពេល",ns,"tt_n"));
+  c.appendChild(f);
+  var bx=h("div");bx.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
+  bx.appendChild(btn("រក្សាទុក","btn-primary",function(){
+    var kind=ks.value,cls=cl.querySelector("input").value.trim().toUpperCase(),room=rm.querySelector("input").value.trim().toUpperCase(),n=+ns.value;
+    if(kind!=="duty"&&!cls){toast("សូមវាយឈ្មោះថ្នាក់");cl.querySelector("input").focus();return}
+    var next=slots.filter(function(x){return x!==E.s&&!(x.d===s.d&&x.p===s.p)});
+    var clash=next.some(function(x){return x.d===s.d&&s.p<x.p+x.n&&x.p<s.p+n});
+    if(clash){toast("ម៉ោងនេះជាន់ម៉ោងផ្សេង");return}
+    next.push({d:s.d,p:s.p,n:n,cls:kind==="duty"?"":cls,room:kind==="duty"?"":room,kind:kind});
+    next.sort(function(a,b){return a.d-b.d||a.p-b.p});TTV.edit=null;ttSave(member,next)}));
+  if(E.s)bx.appendChild(btn("លុបម៉ោងនេះ","btn-ghost",function(){var next=slots.filter(function(x){return x!==E.s});TTV.edit=null;ttSave(member,next)}));
+  bx.appendChild(btn("បោះបង់","btn-ghost",function(){TTV.edit=null;render(true)}));
+  c.appendChild(bx);return c;
+}
+/* everyone at once: who teaches (or is on duty) in each period — handy to find a substitute */
+function ttTeamGrid(){
+  var w=h("div","tbl-wrap tt-wrap"),t=h("table","tt tt-team"),mem=S.members.slice().sort(memberCmp);
+  var busy=mem.map(function(m){return {m:m,occ:ttOcc(ttSlots(m.id)),slots:ttSlots(m.id)}});
+  var hr=h("tr");hr.appendChild(h("th","tt-p",""));KDAY.forEach(function(d){hr.appendChild(h("th",null,d))});t.appendChild(hr);
+  for(var p=1;p<=11;p++){var tr=h("tr"),lab=h("td","tt-p");lab.appendChild(h("b",null,kh(p)));lab.appendChild(h("small",null,PERIODS[p-1]));tr.appendChild(lab);
+    for(var d=0;d<6;d++){var td=h("td","tt-tc"),free=[];
+      busy.forEach(function(b){var s=b.slots.find(function(x){return x.d===d&&p>=x.p&&p<x.p+x.n});
+        if(!s){if(b.slots.length)free.push(b.m.name);return}
+        var ch=h("span","tt-chip"+(s.kind==="duty"?" duty":" g"+gradeOf(s.cls)),shortName(b.m)+(s.kind==="duty"?" · ប្រចាំការ":" · "+s.cls));ch.title=b.m.name+" · "+slotLabel(s)+(s.room?" · "+s.room:"");td.appendChild(ch)});
+      if(free.length)td.title="ទំនេរ៖ "+free.join(", ");
+      tr.appendChild(td)}
+    t.appendChild(tr);
+    if(PBREAK[p]){var br=h("tr","tt-br"),bc=h("td",null,PBREAK[p]);bc.colSpan=7;br.appendChild(bc);t.appendChild(br)}}
+  w.appendChild(t);
+  var note=h("p","hint","ដាក់ម៉ៅស៍លើក្រឡា ដើម្បីមើលគ្រូដែលទំនេរនៅម៉ោងនោះ។");
+  var box=h("div");box.appendChild(w);box.appendChild(note);return box;
+}
+/* --- import from the aSc PDF (one teacher per page) --- */
+function loadScript(src){return new Promise(function(ok,no){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=function(){no(new Error("load "+src))};document.head.appendChild(s)})}
+var PDFJS_V="3.11.174";
+function pdfjsReady(){
+  if(window.pdfjsLib&&window.pdfjsLib.__ready)return Promise.resolve(window.pdfjsLib);
+  var base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+PDFJS_V+"/";
+  return loadScript(base+"pdf.min.js").then(function(){
+    /* the worker comes from another site: wrap it in a same-origin blob so it also starts inside Apps Script */
+    return fetch(base+"pdf.worker.min.js").then(function(r){return r.text()}).then(function(code){
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));window.pdfjsLib.__ready=true;return window.pdfjsLib})});
+}
+function ttReadPdf(file){
+  if(window.ttReadPdfOverride)return window.ttReadPdfOverride(file); /* tests */
+  return Promise.all([pdfjsReady(),file.arrayBuffer()]).then(function(a){var lib=a[0];
+    return lib.getDocument({data:new Uint8Array(a[1])}).promise.then(function(doc){var pages=[],chain=Promise.resolve();
+      for(var i=1;i<=doc.numPages;i++)(function(i){chain=chain.then(function(){return doc.getPage(i).then(function(pg){var vp=pg.getViewport({scale:1});
+        return Promise.all([pg.getTextContent(),pg.getOperatorList()]).then(function(x){
+          var items=x[0].items.filter(function(t){return t.str&&t.str.trim()}).map(function(t){return {str:t.str,x:t.transform[4],y:vp.height-t.transform[5],size:Math.abs(t.transform[3])}});
+          var res=ttParsePage(items,ttRects(x[1],lib.OPS,vp.height));if(res){res.page=i;pages.push(res)}})})})})(i);
+      return chain.then(function(){return pages})})});
+}
+function ttImportPanel(){
+  var I=TTV.imp,c=h("div","card tt-imp no-print");
+  var hd=h("h4",null,"នាំចូលកាលវិភាគពី PDF (aSc Timetables)");c.appendChild(hd);
+  c.appendChild(h("div","sub",ME.isAdmin?"PDF មួយទំព័រក្នុងមួយគ្រូ (ដូចឯកសារ «កាលវិភាគក្រុមជីវវិទ្យា»)។ ឈ្មោះគ្រូត្រូវផ្គូផ្គងដោយស្វ័យប្រវត្តិ — ពិនិត្យ ហើយកែបើខុស។":"អ្នកអាចនាំចូលបានតែកាលវិភាគរបស់អ្នកប៉ុណ្ណោះ។"));
+  var close=btn("បិទ","btn-ghost btn-sm",function(){TTV.imp=null;render(true)});
+  if(I.stage==="pick"||I.stage==="err"){
+    var fi=h("input");fi.type="file";fi.accept="application/pdf,.pdf";fi.id="tt_file";fi.className="f";
+    fi.addEventListener("change",function(){var f=fi.files&&fi.files[0];if(!f)return;TTV.imp={stage:"read",name:f.name};render(true);
+      ttReadPdf(f).then(function(pages){
+        if(!pages.length){TTV.imp={stage:"err",msg:"រកមិនឃើញកាលវិភាគក្នុង PDF នេះ (ត្រូវជា PDF ពី aSc Timetables)"};render(true);return}
+        var used={};pages.forEach(function(pg){var best=null,sc=0;S.members.forEach(function(m){var v=ttSimilar(m.name,pg.name);if(v>sc){sc=v;best=m}});
+          pg.member=best&&sc>=0.5&&!used[best.id]?best.id:"";if(pg.member)used[pg.member]=1;pg.score=sc;
+          pg.on=!!pg.member&&(ME.isAdmin||pg.member===meId())});
+        TTV.imp={stage:"preview",name:f.name,pages:pages};render(true)},
+      function(e){TTV.imp={stage:"err",msg:"អាន PDF មិនបាន — "+((e&&e.message)||"")};render(true)})});
+    var fw=h("div");fw.style.marginTop="10px";fw.appendChild(fi);c.appendChild(fw);
+    if(I.stage==="err")c.appendChild(h("p","tt-err",I.msg));
+    var bx=h("div");bx.style.marginTop="10px";bx.appendChild(close);c.appendChild(bx);return c;
+  }
+  if(I.stage==="read"){c.appendChild(h("div","dempty","កំពុងអាន "+I.name+" …"));return c}
+  /* preview */
+  var rows=I.pages.map(function(pg){var tr=h("tr");
+    var cb=h("input");cb.type="checkbox";cb.checked=pg.on;var allowed=function(){return ME.isAdmin||pg.member===meId()};cb.disabled=!allowed()||!pg.member;
+    cb.addEventListener("change",function(){pg.on=cb.checked});tr.appendChild(td(cb,"c"));
+    tr.appendChild(td(kh(pg.page),"c num"));
+    var ms=h("select","f");var o0=h("option",null,"— មិនផ្គូផ្គង —");o0.value="";ms.appendChild(o0);
+    S.members.slice().sort(memberCmp).forEach(function(m){var o=h("option",null,m.name);o.value=m.id;ms.appendChild(o)});ms.value=pg.member;
+    ms.disabled=!ME.isAdmin;ms.setAttribute("aria-label","គ្រូ ទំព័រ "+pg.page);
+    ms.addEventListener("change",function(){pg.member=ms.value;pg.on=!!ms.value;render(true)});tr.appendChild(td(ms));
+    tr.appendChild(td(pg.phone||"—"));
+    var teach=pg.slots.filter(function(s){return s.kind!=="duty"});
+    tr.appendChild(td(kh(teach.reduce(function(a,s){return a+s.n},0))+" ម៉ោង · "+kh(pg.slots.length-teach.length)+" ប្រចាំការ","num"));
+    var cls=teach.map(function(s){return s.cls}).filter(function(c,i,a){return a.indexOf(c)===i});tr.appendChild(td(cls.join(", ")));
+    var had=pg.member&&ttSlots(pg.member).length;tr.appendChild(td(had?badge("badge-review","ជំនួសចាស់"):badge("badge-open","ថ្មី")));
+    return tr});
+  c.appendChild(tblWrap([[""],["ទំព័រ","c"],["គ្រូ"],["ទូរស័ព្ទ"],["ម៉ោង"],["ថ្នាក់"],[""]],rows));
+  var bx2=h("div");bx2.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
+  bx2.appendChild(btn("រក្សាទុកកាលវិភាគដែលបានជ្រើស","btn-primary",function(){
+    var pick=I.pages.filter(function(pg){return pg.on&&pg.member&&(ME.isAdmin||pg.member===meId())});
+    if(!pick.length){toast("សូមជ្រើសយ៉ាងហោចណាស់មួយ");return}
+    var dup=pick.map(function(p){return p.member}).filter(function(m,i,a){return a.indexOf(m)!==i});if(dup.length){toast("គ្រូម្នាក់ត្រូវបានជ្រើសពីរដង");return}
+    if(roStop())return;
+    if(!ME.isAdmin){var pg=pick[0];TTV.imp=null;TTV.member=pg.member;TTV.view="one";ttSave(pg.member,pg.slots,"pdf",pg.phone);toast("បាននាំចូលកាលវិភាគ");return}
+    pending++;setStatus("busy","កំពុងរក្សាទុក…");
+    google.script.run.withSuccessHandler(function(res){ok();toast("បាននាំចូល "+kh(res.saved)+" កាលវិភាគ");TTV.imp=null;load(true)}).withFailureHandler(fail)
+      .api_importTimetables(pick.map(function(pg){return {member:pg.member,data:JSON.stringify({slots:pg.slots}),phone:pg.phone||""}}))}));
+  bx2.appendChild(btn("ជ្រើស PDF ផ្សេង","btn-ghost",function(){TTV.imp={stage:"pick"};render(true)}));
+  bx2.appendChild(close);c.appendChild(bx2);return c;
+}
+
+/* ---------- Absence · leave · mission · late (each with a reason) ---------- */
+var ABS={absent:["អវត្តមាន","#c2413b"],leave:["សុំច្បាប់","#d4a64a"],mission:["បេសកកម្ម","#2f4a8a"],late:["យឺត","#7a52c7"]};
+var ABS_REASONS={absent:["ឈឺ","កិច្ចការគ្រួសារ","មានធុរៈបន្ទាន់","មិនបានជូនដំណឹង"],leave:["ឈឺ","កិច្ចការគ្រួសារ","ពិធីបុណ្យ / មង្គលការ","សុខភាពគ្រួសារ"],
+  mission:["វគ្គបណ្តុះបណ្តាល","ប្រជុំខាងក្រៅ","បេសកកម្មក្រសួង / មន្ទីរ","អមដំណើរសិស្ស"],late:["ស្ទះចរាចរណ៍","ភ្លៀង / អាកាសធាតុ","បញ្ហាយានជំនិះ","កិច្ចការគ្រួសារ"]};
+var ABV={form:null,type:"",member:""};
+function absDays(a){var f=Date.parse(a.from+"T00:00:00"),t=Date.parse((a.to||a.from)+"T00:00:00");return isNaN(f)||isNaN(t)?1:Math.round((t-f)/86400000)+1}
+/* which classes a record touches, from the teacher's timetable (late: periods before the arrival time) */
+function absAffected(a){var slots=ttSlots(a.member),out=[];if(!slots.length)return out;
+  var f=new Date(a.from+"T00:00:00"),t=new Date((a.type==="late"?a.from:(a.to||a.from))+"T00:00:00"),arr=null;
+  if(a.type==="late"&&/^\d{1,2}:\d{2}$/.test(a.time||"")){var q=a.time.split(":");arr=+q[0]*60+(+q[1])}
+  for(var dt=new Date(f),i=0;dt<=t&&i<70;dt.setDate(dt.getDate()+1),i++){var wd=dt.getDay();if(!wd)continue;var d=wd-1;
+    slots.forEach(function(s){if(s.d!==d||s.kind==="duty")return;if(a.type==="late"&&(arr==null||pStart(s.p)>=arr))return;
+      out.push({date:dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2),d:d,p:s.p,n:s.n,cls:s.cls,room:s.room})})}
+  return out}
+function absAffectedText(list){if(!list.length)return "";var hrs=list.reduce(function(x,s){return x+s.n},0);
+  return "ប៉ះពាល់ "+kh(hrs)+" ម៉ោង · "+list.slice(0,4).map(function(s){return KDAY[s.d]+" "+fdate(s.date).slice(0,5)+" "+s.cls}).join(" · ")+(list.length>4?" …":"")}
+function renderAbsence(r){
+  var now=todayIso().slice(0,7),mine=meId();
+  var monthRecs=S.absences.filter(function(a){return String(a.from).slice(0,7)===now});
+  r.appendChild(pageHead("អវត្តមាន · ច្បាប់","ខែ"+KHM[+now.slice(5,7)-1]+"៖ "+kh(monthRecs.length)+" ដង · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
+    ro()||!S.members.length?null:btn("+ កត់ត្រា","btn-primary",function(){absOpen(null)})));
+  if(!S.members.length){r.appendChild(needMembers());return}
+  if(ABV.form)r.appendChild(absForm());
+  /* summary: this month by type · this school year by teacher (days) */
+  var c1=dcard("ខែនេះ","ចំនួនដង តាមប្រភេទ"),tiles=h("div","ab-tiles");
+  Object.keys(ABS).forEach(function(k){var n=monthRecs.filter(function(a){return a.type===k}).length,ti=h("div","ab-tile");ti.style.setProperty("--ab",ABS[k][1]);
+    ti.appendChild(h("b",null,kh(n)));ti.appendChild(h("span",null,ABS[k][0]));tiles.appendChild(ti)});c1.appendChild(tiles);
+  var c2=dcard("តាមសមាជិក","ចំនួនថ្ងៃក្នុងឆ្នាំសិក្សានេះ (យឺត = ដង)"),rows=S.members.slice().sort(memberCmp).map(function(m){var by={};Object.keys(ABS).forEach(function(k){by[k]=0});
+    S.absences.forEach(function(a){if(a.member===m.id&&by[a.type]!=null)by[a.type]+=a.type==="late"?1:absDays(a)});return {m:m,by:by,tot:Object.keys(by).reduce(function(x,k){return x+by[k]},0)}});
+  var mx=Math.max.apply(null,rows.map(function(x){return x.tot}).concat([1]));
+  if(!S.absences.length)c2.appendChild(h("div","dempty","មិនទាន់មានកំណត់ត្រា"));
+  else rows.forEach(function(x){var row=h("div","ab-row");row.appendChild(h("span","ab-n",x.m.name));var bar=h("div","ab-bar");
+    Object.keys(ABS).forEach(function(k){if(!x.by[k])return;var sg=h("i");sg.style.width=(x.by[k]/mx*100)+"%";sg.style.background=ABS[k][1];bar.appendChild(sg);
+      hoverTip(sg,x.m.name,[[kh(x.by[k]),ABS[k][0],ABS[k][1]]])});
+    row.appendChild(bar);row.appendChild(h("b","ab-v",kh(x.tot)));c2.appendChild(row)});
+  if(S.absences.length){var lg=h("div","lg");Object.keys(ABS).forEach(function(k){var it=h("span"),sw=h("i");sw.style.background=ABS[k][1];it.appendChild(sw);it.appendChild(document.createTextNode(ABS[k][0]));lg.appendChild(it)});lg.style.marginTop="10px";c2.appendChild(lg)}
+  r.appendChild(summaryRow([c1,c2]));
+  /* filters */
+  var fl=h("div","ab-filter no-print"),chips=h("div","seg");[["","ទាំងអស់"]].concat(Object.keys(ABS).map(function(k){return [k,ABS[k][0]]})).forEach(function(x){
+    var b=h("button",ABV.type===x[0]?"on":"",x[1]);b.type="button";b.addEventListener("click",function(){ABV.type=x[0];render(true)});chips.appendChild(b)});fl.appendChild(chips);
+  var ms=h("select","f");ms.setAttribute("aria-label","គ្រូ");var o0=h("option",null,"គ្រូទាំងអស់");o0.value="";ms.appendChild(o0);
+  S.members.slice().sort(memberCmp).forEach(function(m){var o=h("option",null,m.name);o.value=m.id;ms.appendChild(o)});ms.value=ABV.member;
+  ms.addEventListener("change",function(){ABV.member=ms.value;render(true)});fl.appendChild(ms);r.appendChild(fl);
+  var list=S.absences.filter(function(a){return (!ABV.type||a.type===ABV.type)&&(!ABV.member||a.member===ABV.member)}).sort(function(a,b){return String(b.from).localeCompare(String(a.from))||String(b.created).localeCompare(String(a.created))});
+  if(!list.length){r.appendChild(emptyBox("មិនទាន់មានកំណត់ត្រា"));return}
+  var last=null;
+  list.forEach(function(a){var mk=String(a.from).slice(0,7);
+    if(mk!==last){last=mk;var mh=h("div","mt-month");mh.appendChild(h("b",null,"ខែ"+KHM[+mk.slice(5,7)-1]+" "+kh(mk.slice(0,4))));mh.appendChild(h("span",null,kh(list.filter(function(x){return String(x.from).slice(0,7)===mk}).length)+" ដង"));r.appendChild(mh)}
+    var c=h("div","card ab-card");c.style.setProperty("--ab",(ABS[a.type]||ABS.absent)[1]);
+    var top=h("div","ab-top"),bd=h("span","ab-badge",(ABS[a.type]||["?"])[0]);top.appendChild(bd);top.appendChild(h("b",null,mname(a.member)));
+    var days=absDays(a);top.appendChild(h("span","ab-when",fdate(a.from)+(a.to&&a.to!==a.from?" – "+fdate(a.to)+" ("+kh(days)+" ថ្ងៃ)":"")+(a.type==="late"&&a.time?" · មកដល់ "+kh(a.time):"")));c.appendChild(top);
+    c.appendChild(h("div","ab-reason",a.hidden?"មូលហេតុ៖ (សម្រាប់តែគ្រូម្នាក់នោះ និងអ្នកគ្រប់គ្រង)":"មូលហេតុ៖ "+a.reason+(a.note?" · "+a.note:"")));
+    var af=absAffectedText(absAffected(a));if(af)c.appendChild(h("div","ab-aff",af));
+    if(canEdit(a)){var bx=h("div","ab-act no-print");bx.appendChild(btn("កែ","btn-ghost btn-sm",function(){absOpen(a)}));
+      bx.appendChild(btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបកំណត់ត្រានេះ?",function(){del("absences",a.id)},"លុប")}));c.appendChild(bx)}
+    r.appendChild(c)});
+}
+function absOpen(a){
+  ABV.form=a?{id:a.id,member:a.member,type:a.type,from:a.from,to:a.to||a.from,time:a.time||"",reason:a.reason||"",note:a.note||"",created:a.created,isNew:false}
+    :{id:nid(),member:meId()||(ME.isAdmin?S.members.slice().sort(memberCmp)[0].id:""),type:"absent",from:todayIso(),to:todayIso(),time:"",reason:"",note:"",created:String(Date.now()),isNew:true};
+  render(true);setTimeout(function(){var e=document.getElementById("ab_reason");if(e&&!ABV.form.isNew)e.focus()},0);
+}
+function absForm(){
+  var F=ABV.form,c=h("div","card ab-form no-print");c.style.setProperty("--ab",ABS[F.type][1]);
+  c.appendChild(h("h4",null,F.isNew?"កត់ត្រាថ្មី":"កែកំណត់ត្រា"));
+  if(!ME.isAdmin&&!meId()){c.appendChild(h("p","tt-err","គណនីរបស់អ្នកមិនទាន់ភ្ជាប់ជាមួយសមាជិក — សូមឱ្យអ្នកគ្រប់គ្រងបញ្ចូលអ៊ីមែលរបស់អ្នក។"));
+    c.appendChild(btn("បិទ","btn-ghost",function(){ABV.form=null;render(true)}));return c}
+  var types=h("div","ab-types");Object.keys(ABS).forEach(function(k){var b=h("button","ab-type t-"+k+(F.type===k?" on":""),ABS[k][0]);b.type="button";b.style.setProperty("--ab",ABS[k][1]);
+    b.addEventListener("click",function(){F.type=k;if(k==="late")F.to=F.from;render(true)});types.appendChild(b)});c.appendChild(types);
+  var f=h("div","form");
+  var ms=selectF("ab_member",S.members.slice().sort(memberCmp).map(function(m){return [m.id,m.name]}));ms.value=F.member;ms.disabled=!ME.isAdmin;
+  ms.addEventListener("change",function(){F.member=ms.value;render(true)});f.appendChild(labeled("គ្រូ",ms,"ab_member"));
+  var fr=inputF("ab_from","","date"),fi=fr.querySelector("input");fi.value=F.from;fi.addEventListener("change",function(){F.from=fi.value;if(F.type==="late"||!F.to||F.to<F.from)F.to=F.from;render(true)});
+  f.appendChild(labeled(F.type==="late"?"កាលបរិច្ឆេទ":"ចាប់ពីថ្ងៃ",fr,"ab_from"));
+  if(F.type!=="late"){var to=inputF("ab_to","","date"),ti=to.querySelector("input");ti.value=F.to;ti.min=F.from;ti.addEventListener("change",function(){F.to=ti.value;render(true)});f.appendChild(labeled("ដល់ថ្ងៃ",to,"ab_to"))}
+  else{var tm=inputF("ab_time","","time"),tmi=tm.querySelector("input");tmi.value=F.time;tmi.addEventListener("change",function(){F.time=tmi.value;render(true)});f.appendChild(labeled("មកដល់ម៉ោង",tm,"ab_time"))}
+  c.appendChild(f);
+  /* reason: quick picks + free text (required) */
+  var rw=h("div","ab-rw");rw.appendChild(h("label","f","មូលហេតុ (ចាំបាច់)"));var qp=h("div","ab-quick");
+  ABS_REASONS[F.type].forEach(function(q){var b=h("button","ab-q"+(F.reason===q?" on":""),q);b.type="button";b.addEventListener("click",function(){F.reason=q;var e=document.getElementById("ab_reason");if(e){e.value=q;e.focus()}
+    [].forEach.call(qp.children,function(x){x.classList.toggle("on",x===b)})});qp.appendChild(b)});rw.appendChild(qp);
+  var ta=h("textarea","f");ta.id="ab_reason";ta.placeholder="សរសេរមូលហេតុ…";ta.style.minHeight="64px";bindText(ta,function(){return F.reason},function(v){F.reason=v});rw.appendChild(ta);
+  var nt=h("textarea","f");nt.id="ab_note";nt.placeholder="កំណត់សម្គាល់ (មិនចាំបាច់) ឧ. អ្នកបង្រៀនជំនួស";nt.style.cssText="min-height:44px;margin-top:8px";bindText(nt,function(){return F.note},function(v){F.note=v});rw.appendChild(nt);
+  c.appendChild(rw);
+  var af=absAffected(F);var ap=h("div","ab-affbox");ap.appendChild(h("b",null,"ម៉ោងបង្រៀនដែលប៉ះពាល់ (តាមកាលវិភាគ)"));
+  if(!ttSlots(F.member).length)ap.appendChild(h("span",null,"គ្រូនេះមិនទាន់មានកាលវិភាគ"));
+  else if(!af.length)ap.appendChild(h("span",null,"គ្មានម៉ោងបង្រៀន"));
+  else{var ul=h("ul");af.slice(0,20).forEach(function(s){ul.appendChild(h("li",null,KDAY[s.d]+" "+fdate(s.date)+" · ម៉ោង "+kh(s.p)+(s.n>1?"–"+kh(s.p+s.n-1):"")+" · "+s.cls+(s.room?" ("+s.room+")":"")))});
+    if(af.length>20)ul.appendChild(h("li",null,"… "+kh(af.length-20)+" ទៀត"));ap.appendChild(ul)}
+  c.appendChild(ap);
+  var bx=h("div");bx.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
+  bx.appendChild(btn("រក្សាទុក","btn-primary",function(){
+    if(!F.member){toast("សូមជ្រើសគ្រូ");return}
+    if(String(F.reason||"").trim().length<2){toast("សូមបញ្ជាក់មូលហេតុ");var e=document.getElementById("ab_reason");if(e)e.focus();return}
+    if(F.type!=="late"&&F.to<F.from){toast("ថ្ងៃបញ្ចប់មុនថ្ងៃចាប់ផ្តើម");return}
+    var rec={member:F.member,type:F.type,from:F.from,to:F.type==="late"?F.from:F.to,time:F.type==="late"?F.time:"",reason:F.reason.trim(),note:(F.note||"").trim(),created:F.created,updated:String(Date.now())};
+    ABV.form=null;put("absences",F.id,rec);toast("បានរក្សាទុក")}));
+  bx.appendChild(btn("បោះបង់","btn-ghost",function(){ABV.form=null;render(true)}));
+  c.appendChild(bx);return c;
 }
 
 /* ---------- Meetings: minutes in four parts, filled in place and printed as an A4 document ---------- */
@@ -2734,7 +3121,7 @@ function renderAdmin(r){
 }
 
 /* ---------- shell / routing ---------- */
-var VIEWS={admin:renderAdmin,home:renderHome,teamplan:renderPlansHub,members:renderMembers,plans:function(r){PLVIEW="all";setTimeout(function(){location.replace("#teamplan")},0)},lessons:renderLessons,meetings:renderMeetings,observe:renderObserve,exams:function(r){renderHub(r,"exam")},pisa:function(r){renderHub(r,"pisa")}};
+var VIEWS={admin:renderAdmin,home:renderHome,teamplan:renderPlansHub,members:renderMembers,plans:function(r){PLVIEW="all";setTimeout(function(){location.replace("#teamplan")},0)},lessons:renderLessons,meetings:renderMeetings,timetable:renderTimetable,absence:renderAbsence,observe:renderObserve,exams:function(r){renderHub(r,"exam")},pisa:function(r){renderHub(r,"pisa")}};
 function current(){var k=location.hash.slice(1);return VIEWS[k]?k:"home"}
 function go(k){location.hash=k}
 function buildSide(){
@@ -2789,6 +3176,7 @@ function render(force){
   if(!force&&formBusy()&&m.contains(document.activeElement))return;
   if(!force&&k==="observe"&&OB)return; /* open observation form lives in OB; a background refresh has nothing to add */
   if(!force&&k==="meetings"&&MT)return; /* same for open meeting minutes (MT) */
+  if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)))return; /* an open editor / import / form keeps its state */
   var same=k===m.__k,y=m.scrollTop,drafts=(same&&!dropDrafts)?snapDrafts(m):null;dropDrafts=false;
   var vk=viewKey(k),changed=vk!==m.__vk;m.classList.remove("enter");
   m.textContent="";
@@ -2805,7 +3193,7 @@ function render(force){
   if(changed){void m.offsetWidth;m.classList.add("enter");clearTimeout(m.__et);m.__et=setTimeout(function(){m.classList.remove("enter")},1500)}
 }
 /* A page "changes" when the menu item or its tab/sub-view changes; saves and background refreshes keep the same key. */
-function viewKey(k){return (YR.viewing||"")+"|"+k+"|"+(k==="members"?MVIEW:k==="lessons"?LCV.view:k==="observe"?(OB?"form":OBSET?"setup":CMP?"cmp":"list"):k==="meetings"?(MT?"form":"list"):k==="teamplan"?PLVIEW+(PLVIEW==="team"?(TPF?"form":"list"):""):k==="exams"||k==="pisa"?HUBVIEW[k==="exams"?"exam":"pisa"]:"")}
+function viewKey(k){return (YR.viewing||"")+"|"+k+"|"+(k==="members"?MVIEW:k==="lessons"?LCV.view:k==="observe"?(OB?"form":OBSET?"setup":CMP?"cmp":"list"):k==="timetable"?TTV.view:k==="absence"?(ABV.form?"form":"list"):k==="meetings"?(MT?"form":"list"):k==="teamplan"?PLVIEW+(PLVIEW==="team"?(TPF?"form":"list"):""):k==="exams"||k==="pisa"?HUBVIEW[k==="exams"?"exam":"pisa"]:"")}
 window.addEventListener("hashchange",function(){render(true)});
 
 /* ---------- load ---------- */
