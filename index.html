@@ -1002,6 +1002,14 @@ body.pop-open{overflow:hidden}
 .pl-tbl tr.pl-alt td{background:#fbfcfe}
 .pl-day{white-space:nowrap}.pl-day b{display:block;font:700 13.5px var(--font-d);color:var(--xn)}.pl-day small{color:var(--xmu);font-size:12px}
 .pl-tbl tr.pl-today td:not(.pl-wk){background:#effaf5}.pl-tbl tr.pl-today td.pl-day{box-shadow:inset 3px 0 0 var(--xmint-d,#1fae82)}
+
+/* ---- team plan meeting days ---- */
+.tp-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.tp-held{margin-top:10px}.tp-held b{font:700 12.5px var(--font-d);color:var(--xmu);margin-right:4px}
+.tp-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #dfe4ea;background:#fff;border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--xn)}
+.tp-chip.on{background:#e3f6ee;border-color:#9fdcc5;color:#12684d;font-weight:700;cursor:pointer}.tp-chip.on:hover{background:#d3f0e3}
+.tp-x{border:0;background:none;color:var(--xmu);font-size:15px;line-height:1;cursor:pointer;padding:0 0 0 2px}.tp-x:hover{color:#be123c}
+.tp-dayadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tp-dayadd input{max-width:200px;height:40px;border:1.5px solid #d5dde8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;color:var(--xn);background:#fff}.tp-dayadd input:focus{outline:none;border-color:#0f2a4a;box-shadow:0 0 0 3px rgba(15,42,74,.08)}
 </style>
 </head>
 <body>
@@ -1524,13 +1532,16 @@ function renderPlansHub(r){
 /* ---------- Team plans: each member writes, everyone reads ---------- */
 var TPST={plan:["គ្រោងទុក","badge-draft"],doing:["កំពុងអនុវត្ត","badge-review"],done:["បានបញ្ចប់","badge-open"]};
 var TPF=null,TPFILTER="",TPOPEN={};   /* TPF = the plan being written/edited (survives background refreshes) */
-function tpSnap(f){return JSON.stringify([f.member,f.title,f.start,f.end,f.status,f.body])}
+function tpSnap(f){return JSON.stringify([f.member,f.title,f.start,f.end,f.status,f.body,f.dates])}
+/* meeting days of a team plan ("YYYY-MM-DD,…"); minutes link to one of them as plan = "<id>@<day>" */
+function tpDates(p){return String((p&&p.dates)||"").split(",").filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d)})}
+function tpHeld(p,d){var k=p.id+"@"+d;return S.meetings.find(function(m){return m.plan===k})}
 function tpSorted(list){return list.slice().sort(function(a,b){return (+b.updated||+b.created||0)-(+a.updated||+a.created||0)})}
 function tpPeriod(p){return p.start||p.end?(fdate(p.start)||"…")+" – "+(fdate(p.end)||"…"):""}
 function fdt(ms){var d=new Date(+ms);if(!ms||isNaN(d.getTime()))return "";var z=function(n){return (n<10?"0":"")+n};return kh(z(d.getDate())+"/"+z(d.getMonth()+1)+"/"+d.getFullYear())}
 function tpEdit(p){
-  TPF=p?{id:p.id,member:p.member,title:p.title||"",start:p.start||"",end:p.end||"",status:p.status||"plan",body:p.body||"",created:p.created,isNew:false}
-       :{id:nid(),member:meId()||(S.members[0]&&S.members[0].id)||"",title:"",start:"",end:"",status:"plan",body:"",created:String(Date.now()),isNew:true};
+  TPF=p?{id:p.id,member:p.member,title:p.title||"",start:p.start||"",end:p.end||"",status:p.status||"plan",body:p.body||"",dates:tpDates(p).join(","),created:p.created,isNew:false}
+       :{id:nid(),member:meId()||(S.members[0]&&S.members[0].id)||"",title:"",start:"",end:"",status:"plan",body:"",dates:"",created:String(Date.now()),isNew:true};
   TPF._orig=tpSnap(TPF);dropDrafts=true;render(true);
   setTimeout(function(){var e=$("#tp_title");if(e)e.focus()},0);
 }
@@ -1542,9 +1553,28 @@ function tpSave(){
   if(!f.member){toast("សូមជ្រើសសមាជិក");return}
   if(f.start&&f.end&&f.end<f.start){toast("ថ្ងៃបញ្ចប់នៅមុនថ្ងៃចាប់ផ្តើម");return}
   f.saving=true;f._saved=tpSnap(f);
-  put("teamplans",f.id,{member:f.member,title:f.title.trim(),start:f.start,end:f.end,status:f.status,body:f.body.trim(),created:f.created,updated:String(Date.now())},
+  put("teamplans",f.id,{member:f.member,title:f.title.trim(),start:f.start,end:f.end,status:f.status,body:f.body.trim(),dates:f.dates||"",created:f.created,updated:String(Date.now())},
     {ok:function(){f.saving=false;toast("បានរក្សាទុក");if(TPF===f&&tpSnap(f)===f._saved){TPF=null;dropDrafts=true;render(true)}},
      fail:function(){f.saving=false}});
+}
+/* «ថ្ងៃប្រជុំ»: optional meeting days, so the minutes of each meeting can link to this plan */
+function tpDatesField(f){
+  var w=h("div","wide tp-days"),l=h("label","f","ថ្ងៃប្រជុំ (មិនចាំបាច់) — កំណត់ហេតុប្រជុំអាចភ្ជាប់មកថ្ងៃនីមួយៗ");l.htmlFor="tp_day";w.appendChild(l);
+  var list=tpDates(f),chips=h("div","tp-chips");
+  if(!list.length)chips.appendChild(h("span","muted sm","មិនទាន់មានថ្ងៃប្រជុំ"));
+  list.forEach(function(d){var ch=h("span","tp-chip");ch.appendChild(document.createTextNode(WDAY[new Date(d+"T00:00:00").getDay()]+" "+fdate(d)));
+    var x=h("button","tp-x","×");x.type="button";x.setAttribute("aria-label","ដក "+fdate(d));
+    x.addEventListener("click",function(){f.dates=tpDates(f).filter(function(y){return y!==d}).join(",");render(true)});ch.appendChild(x);chips.appendChild(ch)});
+  w.appendChild(chips);
+  var row=h("div","tp-dayadd"),di=h("input","f");di.type="date";di.id="tp_day";di.setAttribute("aria-label","ថ្ងៃប្រជុំ");row.appendChild(di);
+  var add=function(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return;var l2=tpDates(f);if(l2.indexOf(v)<0)l2.push(v);f.dates=l2.sort().join(",");dropDrafts=true;render(true)};
+  row.appendChild(btn("+ បន្ថែមថ្ងៃ","btn-ghost btn-sm",function(){if(!di.value){di.focus();return}add(di.value)}));
+  row.appendChild(btn("រៀងរាល់សប្តាហ៍ (ពីថ្ងៃចាប់ផ្តើម ដល់ថ្ងៃបញ្ចប់)","btn-ghost btn-sm",function(){
+    if(!f.start||!f.end||f.end<f.start){toast("សូមកំណត់ «ចាប់ពីថ្ងៃ» និង «ដល់ថ្ងៃ» ជាមុន");return}
+    var l2=tpDates(f),dt=new Date(f.start+"T00:00:00"),end=new Date(f.end+"T00:00:00");
+    for(var i=0;dt<=end&&i<60;dt.setDate(dt.getDate()+7),i++){var v=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2);if(l2.indexOf(v)<0)l2.push(v)}
+    f.dates=l2.sort().join(",");render(true)}));
+  w.appendChild(row);return w;
 }
 function tpForm(){
   var f=TPF,c=h("div","card card-raised");c.style.marginBottom="12px";
@@ -1563,6 +1593,7 @@ function tpForm(){
   var bw=h("div","wide");var bl=h("label","f","ខ្លឹមសារផែនការ");bl.htmlFor="tp_body";bw.appendChild(bl);
   var ta=h("textarea","f");ta.id="tp_body";ta.style.minHeight="220px";ta.placeholder="ឧ. គោលដៅ · សកម្មភាព · ពេលវេលា · ធនធានដែលត្រូវការ · លទ្ធផលរំពឹងទុក";
   bindText(ta,function(){return f.body},function(v){f.body=v});bw.appendChild(ta);g.appendChild(bw);
+  g.appendChild(tpDatesField(f));
   c.appendChild(g);
   var a=h("div");a.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
   a.appendChild(btn(f.saving?"កំពុងរក្សាទុក…":"រក្សាទុក","btn-primary",tpSave));a.appendChild(btn("បោះបង់","btn-ghost",tpClose));
@@ -1586,6 +1617,14 @@ function renderTeamPlans(r){
     var st=TPST[p.status]||TPST.plan,c=h("div","card mod");c.style.marginBottom="10px";
     var hh=h("h4");hh.appendChild(h("span",null,p.title));hh.appendChild(badge(st[1],st[0]));c.appendChild(hh);
     c.appendChild(h("div","muted sm",mname(p.member)+(tpPeriod(p)?" · "+tpPeriod(p):"")));
+    var pd=tpDates(p);
+    if(pd.length){var heldN=pd.filter(function(d){return tpHeld(p,d)}).length,dl=h("div","tp-chips tp-held");
+      dl.appendChild(h("b",null,"ថ្ងៃប្រជុំ · បានកត់ត្រា "+kh(heldN)+"/"+kh(pd.length)));
+      pd.forEach(function(d){var m=tpHeld(p,d),ch=h("span","tp-chip"+(m?" on":""),(m?"✓ ":"")+WDAY[new Date(d+"T00:00:00").getDay()]+" "+fdate(d));
+        if(m){ch.title="មានកំណត់ហេតុប្រជុំ — ចុចដើម្បីបើក";ch.tabIndex=0;ch.setAttribute("role","button");
+          var op=function(){location.hash="meetings";mtOpen(m)};ch.addEventListener("click",op);ch.addEventListener("keydown",function(e){if(e.key==="Enter")op()})}
+        dl.appendChild(ch)});
+      c.appendChild(dl)}
     if(p.body){var long=p.body.length>600,open=TPOPEN[p.id];
       var b=h("p",null,long&&!open?p.body.slice(0,600)+"…":p.body);b.style.cssText="white-space:pre-wrap;margin:8px 0 0";c.appendChild(b);
       if(long){var more=h("a",null,open?"បង្រួម":"អានបន្ថែម");more.style.cssText="cursor:pointer;font-size:12.5px;color:var(--n-500)";
@@ -2370,7 +2409,12 @@ function absForm(){
 /* ---------- Meetings: minutes in four parts, filled in place and printed as an A4 document ---------- */
 var MT=null,MTV="form"; /* MTV: "form" = fill in · "rep" = the minutes in the official template (what prints and goes to PDF) */
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
-function mtPlans(){return S.plans.filter(function(p){return p.type==="meeting"})}
+function mtPlans(){
+  var own=S.plans.filter(function(p){return p.type==="meeting"});
+  /* each meeting day of a team plan, as a plan-like item; done = some minutes link to it */
+  S.teamplans.forEach(function(tp){tpDates(tp).forEach(function(d){var id=tp.id+"@"+d;
+    own.push({id:id,team:true,date:d,member:tp.member,note:String(tp.title||"ប្រជុំ").replace(/\s*—\s*ខែ.*$/,""),status:S.meetings.some(function(m){return m.plan===id})?"done":"planned"})})});
+  return own}
 /* the minutes: whoever recorded them, the chair, the recorder, or an admin (the server checks the same) */
 function canEditMt(m){if(ro()||!m)return false;if(ME.isAdmin||m.isNew||m.createdBy===ME.email)return true;var me=meId();return !!me&&(me===m.chair||me===m.recorder)}
 function mtSnap(m){return JSON.stringify([m.date,m.time,m.endTime,m.place,m.topic,m.chair,m.recorder,m.guests,m.agenda,m.notes,m.report,m.decisions,m.mode,m.plan])}
@@ -2623,9 +2667,9 @@ function renderMtDoc(r){
   var ps=h("select","dl");ps.id="mt_plan";ps.setAttribute("aria-label","ផែនការប្រជុំ");ps.disabled=!ed;
   var po=h("option",null,"— មិនមានក្នុងផែនការ —");po.value="";ps.appendChild(po);
   mtPlans().filter(function(p){return p.status!=="done"||p.id===m.plan}).sort(function(a,b){return (a.date||"").localeCompare(b.date||"")}).forEach(function(p){
-    var o=h("option",null,(fdate(p.date)||"—")+" · "+(p.note||"ប្រជុំ")+" ("+mname(p.member)+")");o.value=p.id;ps.appendChild(o)});
+    var o=h("option",null,(fdate(p.date)||"—")+" · "+(p.note||"ប្រជុំ")+" ("+(p.team?"ផែនការក្រុម":mname(p.member))+")");o.value=p.id;ps.appendChild(o)});
   ps.value=m.plan||"";
-  ps.addEventListener("change",function(){m.plan=ps.value;var p=S.plans.find(function(x){return x.id===ps.value});
+  ps.addEventListener("change",function(){m.plan=ps.value;var p=mtPlans().find(function(x){return x.id===ps.value});
     if(p){if(!m.topic.trim()&&p.note)m.topic=p.note;if(p.date&&!m.date)m.date=p.date;render(true)}});
   pl.appendChild(ps);pl.appendChild(h("span","mt-hint"," ពេលរក្សាទុក ផែនការនេះត្រូវរាប់ថា «បានធ្វើ»"));doc.appendChild(pl);
   /* part 2 — who took part */
@@ -2698,7 +2742,7 @@ function renderMeetings(r){
   var c=null;
   if(open.length){c=h("div","dcard");c.style.marginBottom="16px";c.appendChild(h("h4",null,"ផែនការប្រជុំដែលមិនទាន់ធ្វើ"));
     c.appendChild(h("div","sub","ពី «ផែនការក្រុម» · ចុច «កត់ត្រា» ពេលប្រជុំ ដើម្បីរាប់ថាបានធ្វើ"));
-    open.forEach(function(p){c.appendChild(rowItem("meet",p.note||"ប្រជុំ",(fdate(p.date)||"មិនទាន់កំណត់ថ្ងៃ")+" · "+mname(p.member),
+    open.forEach(function(p){c.appendChild(rowItem("meet",p.note||"ប្រជុំ",(fdate(p.date)||"មិនទាន់កំណត់ថ្ងៃ")+" · "+(p.team?"ផែនការក្រុម":mname(p.member)),
       ro()?null:btn("កត់ត្រា","btn-ghost btn-sm",function(){mtOpen(null,p)})))})}
   /* summary (moved from the home page): attendance overall | by member; then the planned meetings */
   if(S.meetings.length){var X=sumCtx();r.appendChild(summaryRow([cardAttendance(X),cardAttendanceMembers(X)]))}
