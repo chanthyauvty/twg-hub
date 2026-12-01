@@ -1,4 +1,4 @@
-# Hub ក្រុមការងារជីវវិទ្យា — GitHub Pages
+# Hub ក្រុមបច្ចេកទេសជីវវិទ្យា — GitHub Pages
 
 ទំព័រនេះត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិពី `Index.html` នៃគម្រោង Apps Script (`twg-biology-app`) ដោយ `build.py`។
 **កុំកែ `index.html` ដោយផ្ទាល់** — កែ `Index.html` ក្នុងគម្រោង ហើយរត់ `python3 github-pages/build.py` ម្តងទៀត។
