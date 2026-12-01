@@ -961,13 +961,24 @@ table.tt{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;
 .ab-types{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
 .ab-type{border:1.5px solid var(--ab);color:var(--xn);background:#fff;border-radius:99px;padding:7px 18px;font:700 13.5px var(--font-d);cursor:pointer;transition:background .15s,color .15s,transform .15s}
 .ab-type:hover{transform:translateY(-1px)}.ab-type.on{background:var(--ab);color:#fff}
-.ab-form .form{align-items:end}.ab-form .form select.f{height:54px}
+.ab-form .form,.tt-ed .form{align-items:end}.ab-form .form select.f,.tt-ed .form select.f{height:54px}
 .ab-rw{margin-top:8px}.ab-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .ab-q{border:1px solid var(--xbd);background:#fff;border-radius:99px;padding:4px 12px;font:600 12.5px var(--font-d);color:var(--xn);cursor:pointer}.ab-q.on{background:var(--xn);color:#fff;border-color:var(--xn)}
 .ab-affbox{margin-top:12px;background:#f8fafc;border-radius:12px;padding:10px 14px;font-size:12.5px}.ab-affbox b{display:block;margin-bottom:4px}.ab-affbox ul{margin:0;padding-left:18px}.ab-affbox span{color:var(--xmu)}
 @media (max-width:767px){.ab-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   table.tt{min-width:600px}.tt td.tt-p,.tt th.tt-p{position:sticky;left:0;z-index:2;width:62px}.tt td.tt-p{box-shadow:4px 0 6px -4px rgba(15,42,74,.18)}
   .ab-filter .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.ab-filter .seg button{white-space:nowrap;flex:0 0 auto}}
+
+/* ---- popup card (timetable editor, absence form) ---- */
+.pop{position:fixed;inset:0;z-index:70;background:rgba(15,42,74,.45);display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px 24px;overflow:auto;animation:popfade .18s ease}
+.pop>.card{position:relative;width:100%;max-width:660px;margin:0!important;box-shadow:0 24px 60px -20px rgba(15,42,74,.55);animation:poprise .24s cubic-bezier(.2,.7,.2,1)}
+.pop h4{padding-right:44px}
+.pop-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f1f4f8;color:#0f2a4a;font:400 22px/1 system-ui,sans-serif;cursor:pointer;transition:background .15s,transform .15s}
+.pop-x:hover{background:#e3e9f1;transform:rotate(90deg)}
+body.pop-open{overflow:hidden}
+@keyframes popfade{from{opacity:0}}@keyframes poprise{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.pop,.pop>.card,.pop-x{animation:none;transition:none}}
+@media (max-width:767px){.pop{padding:12px 10px 90px}}
 </style>
 </head>
 <body>
@@ -1982,6 +1993,17 @@ function ttRects(ol,OPS,pageH){
   return out.filter(function(r){return r.h>10&&r.w>40});
 }
 
+/* ---------- popup card: editors open in the middle of the screen (not below a tall table, out of sight) ----------
+   Lives on <body> so the page-enter animation of #main can't move it; render() removes it and the page re-opens it from its state. */
+var POPRE=false;
+function popClose(){var p=document.getElementById("pop");if(p)p.remove();document.body.classList.remove("pop-open")}
+function popCard(card,onClose){
+  popClose();var bg=h("div","pop no-print");bg.id="pop";bg.setAttribute("role","dialog");bg.setAttribute("aria-modal","true");
+  var x=h("button","pop-x","×");x.type="button";x.title="បិទ";x.setAttribute("aria-label","បិទ");x.addEventListener("click",onClose);card.insertBefore(x,card.firstChild);
+  bg.appendChild(card);bg.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();onClose()}});
+  document.body.appendChild(bg);document.body.classList.add("pop-open");
+  if(!POPRE)setTimeout(function(){if(bg.contains(document.activeElement))return;var f=card.querySelector("input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea");(f||x).focus()},0);
+}
 /* ---------- Timetables (typed in, or read from the aSc Timetables PDF) ---------- */
 var KDAY=["ច័ន្ទ","អង្គារ","ពុធ","ព្រហស្បតិ៍","សុក្រ","សៅរ៍"];
 var PERIODS=["7:30-8:15","8:20-9:05","9:25-10:10","10:15-11:00","12:30-13:15","13:20-14:05","14:25-15:10","15:15-16:00","16:10-16:55","17:10-17:55","18:10-18:55"];
@@ -2026,7 +2048,7 @@ function renderTimetable(r){
   if(ed)info.appendChild(h("span","tt-hint no-print","ចុចលើក្រឡា ដើម្បីបន្ថែម ឬកែ"));
   r.appendChild(info);
   r.appendChild(ttGrid(slots,ed?function(d,p,s){TTV.edit={d:d,p:p,s:s||null};render(true)}:null));
-  if(TTV.edit&&ed)r.appendChild(ttEditor(TTV.member,slots));
+  if(TTV.edit&&ed)popCard(ttEditor(TTV.member,slots),function(){TTV.edit=null;render(true)});
 }
 function ttGrid(slots,onCell){
   var occ=ttOcc(slots),w=h("div","tbl-wrap tt-wrap"),t=h("table","tt");
@@ -2182,7 +2204,7 @@ function renderAbsence(r){
   r.appendChild(pageHead("អវត្តមាន · ច្បាប់","ខែ"+KHM[+now.slice(5,7)-1]+"៖ "+kh(monthRecs.length)+" ដង · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
     ro()||!S.members.length?null:btn("+ កត់ត្រា","btn-primary",function(){absOpen(null)})));
   if(!S.members.length){r.appendChild(needMembers());return}
-  if(ABV.form)r.appendChild(absForm());
+  if(ABV.form)popCard(absForm(),function(){ABV.form=null;render(true)});
   /* summary: this month by type · this school year by teacher (days) */
   var c1=dcard("ខែនេះ","ចំនួនដង តាមប្រភេទ"),tiles=h("div","ab-tiles");
   Object.keys(ABS).forEach(function(k){var n=monthRecs.filter(function(a){return a.type===k}).length,ti=h("div","ab-tile");ti.style.setProperty("--ab",ABS[k][1]);
@@ -3169,7 +3191,7 @@ function restoreDrafts(m,d){
 function render(force){
   var k=current();var m=$("#main");
   [].forEach.call(document.querySelectorAll(".nav-item"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===k)});
-  var ek=embedKind(k);showEmbed(ek);m.hidden=!!ek;if(ek){m.__k=null;m.__vk=null;return}
+  var ek=embedKind(k);showEmbed(ek);m.hidden=!!ek;if(ek){popClose();m.__k=null;m.__vk=null;return}
   LASTPAGE=k;
   /* While a page is animating in, a background re-render (refresh, stats arriving) waits until it has finished. */
   if(!force&&m.classList.contains("enter")&&viewKey(k)===m.__vk){clearTimeout(m.__dt);m.__dt=setTimeout(function(){render(false)},1500);return}
@@ -3179,6 +3201,7 @@ function render(force){
   if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)))return; /* an open editor / import / form keeps its state */
   var same=k===m.__k,y=m.scrollTop,drafts=(same&&!dropDrafts)?snapDrafts(m):null;dropDrafts=false;
   var vk=viewKey(k),changed=vk!==m.__vk;m.classList.remove("enter");
+  POPRE=!!document.getElementById("pop");popClose();
   m.textContent="";
   if(ro()){var bn=h("div","ro-banner no-print");bn.appendChild(h("span",null,"កំពុងមើលឆ្នាំសិក្សា "+kh(YR.viewing)+" · មើលបានតែប៉ុណ្ណោះ"));
     var bx=h("div");bx.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
