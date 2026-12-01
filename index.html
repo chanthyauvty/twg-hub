@@ -951,6 +951,8 @@ table.tt{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;
 .ab-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ab-tile{border-radius:14px;padding:12px 14px;background:#f8fafc;border-top:4px solid var(--ab)}.ab-tile b{display:block;font:700 26px var(--font-d);color:var(--xn)}.ab-tile span{font-size:12.5px;color:var(--xmu)}
 .ab-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 34px 96px;gap:10px;align-items:center;padding:4px 0}
+.ab-mbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}.ab-mbar select{max-width:230px;font-weight:700}
+.ab-ml{font:700 13px var(--font-d);color:var(--xmu)}.ab-arrow{min-width:38px;font-size:18px;line-height:1}
 .ab-mis{font-size:11.5px;color:var(--xmu);white-space:nowrap}
 .ab-off{display:block;font-size:10.5px;color:#2f4a8a;margin-top:2px}.ab-tile.off{background:#fff;border:1px dashed #cfd8e3;border-top:4px solid var(--ab)}.ab-tile.off b{color:var(--xmu)}
 .ab-tag{font-size:11.5px;color:#2f4a8a;background:#eef2fb;border-radius:99px;padding:1px 10px}
@@ -1209,7 +1211,7 @@ function ro(){return !!YR.readonly}
 function roStop(){if(!ro())return false;toast("ឆ្នាំសិក្សា "+kh(YR.viewing)+" មើលបានតែប៉ុណ្ណោះ");return true}
 /* reference month: today for the current year; for an older year, its last month with lesson-plan data (or its August) */
 function ymRef(){if(!ro())return ymNow();var m=S.lessoncounts.map(function(x){return x.month}).filter(Boolean).sort().pop();return m||(String(YR.viewing).slice(5,9)+"-08")}
-function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TTV.edit=null;TTV.imp=null;ABV.form=null;TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
+function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TTV.edit=null;TTV.imp=null;ABV.form=null;ABV.month="";TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
 function newYearDialog(){
   var y0=+String(YR.current||ymNow()).slice(0,4)+1,inp=h("input");inp.className="dl-year";inp.value=y0+"-"+(y0+1);inp.setAttribute("aria-label","ឆ្នាំសិក្សាថ្មី");
   inp.style.cssText="display:block;width:100%;margin:0 0 14px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit";
@@ -2190,7 +2192,32 @@ function ttImportPanel(){
 var ABS={absent:["អវត្តមាន","#c2413b"],leave:["សុំច្បាប់","#d4a64a"],mission:["បេសកកម្ម","#2f4a8a"],late:["យឺត","#7a52c7"]};
 var ABS_REASONS={absent:["ឈឺ","កិច្ចការគ្រួសារ","មានធុរៈបន្ទាន់","មិនបានជូនដំណឹង"],leave:["ឈឺ","កិច្ចការគ្រួសារ","ពិធីបុណ្យ / មង្គលការ","សុខភាពគ្រួសារ"],
   mission:["វគ្គបណ្តុះបណ្តាល","ប្រជុំខាងក្រៅ","បេសកកម្មក្រសួង / មន្ទីរ","អមដំណើរសិស្ស"],late:["ស្ទះចរាចរណ៍","ភ្លៀង / អាកាសធាតុ","បញ្ហាយានជំនិះ","កិច្ចការគ្រួសារ"]};
-var ABV={form:null,type:"",member:""};
+var ABV={form:null,type:"",member:"",month:""};
+/* month shown on the absence page: "YYYY-MM" (default this month) or "all" = the whole school year */
+function absMonth(){return ABV.month||todayIso().slice(0,7)}
+function absMonthLabel(mk){return "ខែ"+KHM[+mk.slice(5,7)-1]+" "+kh(mk.slice(0,4))}
+function absShift(mk,n){var y=+mk.slice(0,4),m=+mk.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+("0"+(m+1)).slice(-2)}
+function absInMonth(a,mk){if(mk==="all")return true;var f=String(a.from||"").slice(0,7),t=String(a.to||a.from||"").slice(0,7);return f<=mk&&t>=mk}
+/* days of a record inside the month (a leave over the month end counts in both months); late = 1 time */
+function absDaysIn(a,mk){if(a.type==="late")return 1;if(mk==="all")return absDays(a);
+  var last=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate(),s0=mk+"-01",e0=mk+"-"+("0"+last).slice(-2);
+  var f=String(a.from)>s0?String(a.from):s0,t=String(a.to||a.from)<e0?String(a.to||a.from):e0;
+  return f>t?0:absDays({from:f,to:t})}
+function absMonthBar(mk){
+  var bar=h("div","ab-mbar no-print"),cur=mk==="all"?todayIso().slice(0,7):mk;
+  var set={};set[todayIso().slice(0,7)]=1;if(mk!=="all")set[mk]=1;
+  S.absences.forEach(function(a){var f=String(a.from||"").slice(0,7),t=String(a.to||a.from||"").slice(0,7);if(!/^\d{4}-\d{2}$/.test(f))return;
+    for(var k=f,i=0;k<=t&&i<3;k=absShift(k,1),i++)set[k]=1});
+  var prev=btn("‹","btn-ghost btn-sm ab-arrow",function(){ABV.month=absShift(cur,-1);render(true)});prev.setAttribute("aria-label","ខែមុន");prev.title="ខែមុន";
+  var next=btn("›","btn-ghost btn-sm ab-arrow",function(){ABV.month=absShift(cur,1);render(true)});next.setAttribute("aria-label","ខែបន្ទាប់");next.title="ខែបន្ទាប់";
+  var sel=h("select","f ab-msel");sel.setAttribute("aria-label","ជ្រើសខែ"); /* no id: restoreDrafts() would put the old month back */
+  Object.keys(set).sort().reverse().forEach(function(k){var o=h("option",null,absMonthLabel(k)+(k===todayIso().slice(0,7)?" (ខែនេះ)":""));o.value=k;sel.appendChild(o)});
+  var oa=h("option",null,"ទាំងឆ្នាំសិក្សា");oa.value="all";sel.appendChild(oa);sel.value=mk;
+  sel.addEventListener("change",function(){ABV.month=sel.value;render(true)});
+  if(mk==="all"){prev.disabled=true;next.disabled=true}
+  bar.appendChild(h("span","ab-ml","ខែ"));bar.appendChild(prev);bar.appendChild(sel);bar.appendChild(next);
+  if(mk!==todayIso().slice(0,7))bar.appendChild(btn("ខែនេះ","btn-ghost btn-sm",function(){ABV.month="";render(true)}));
+  return bar}
 /* a mission is official work away from school: listed (and its classes shown for substitutes) but never counted as absence */
 var ABS_COUNTED=["absent","leave","late"];
 function absCounts(a){return ABS_COUNTED.indexOf(a.type)>=0}
@@ -2206,27 +2233,28 @@ function absAffected(a){var slots=ttSlots(a.member),out=[];if(!slots.length)retu
 function absAffectedText(list){if(!list.length)return "";var hrs=list.reduce(function(x,s){return x+s.n},0);
   return "ប៉ះពាល់ "+kh(hrs)+" ម៉ោង · "+list.slice(0,4).map(function(s){return KDAY[s.d]+" "+fdate(s.date).slice(0,5)+" "+s.cls}).join(" · ")+(list.length>4?" …":"")}
 function renderAbsence(r){
-  var now=todayIso().slice(0,7),mine=meId();
-  var monthRecs=S.absences.filter(function(a){return String(a.from).slice(0,7)===now});
+  var mk=absMonth(),mine=meId(),mlab=mk==="all"?"ទាំងឆ្នាំសិក្សា":absMonthLabel(mk);
+  var monthRecs=S.absences.filter(function(a){return absInMonth(a,mk)});
   var mCount=monthRecs.filter(absCounts).length,mMis=monthRecs.length-mCount;
-  r.appendChild(pageHead("អវត្តមាន · ច្បាប់","ខែ"+KHM[+now.slice(5,7)-1]+"៖ "+kh(mCount)+" ដង"+(mMis?" · បេសកកម្ម "+kh(mMis)+" ដង (មិនរាប់ជាអវត្តមាន)":"")+" · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
+  r.appendChild(pageHead("អវត្តមាន · ច្បាប់",mlab+"៖ "+kh(mCount)+" ដង"+(mMis?" · បេសកកម្ម "+kh(mMis)+" ដង (មិនរាប់ជាអវត្តមាន)":"")+" · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
     ro()||!S.members.length?null:btn("+ កត់ត្រា","btn-primary",function(){absOpen(null)})));
   if(!S.members.length){r.appendChild(needMembers());return}
   if(ABV.form)popCard(absForm(),function(){ABV.form=null;render(true)});
-  /* summary: this month by type · this school year by teacher (days) */
-  var c1=dcard("ខែនេះ","ចំនួនដង តាមប្រភេទ"),tiles=h("div","ab-tiles");
+  r.appendChild(absMonthBar(mk));
+  /* summary for the chosen month (or the whole year): by type · by teacher (days) */
+  var c1=dcard(mlab,"ចំនួនដង តាមប្រភេទ"),tiles=h("div","ab-tiles");
   Object.keys(ABS).forEach(function(k){var n=monthRecs.filter(function(a){return a.type===k}).length,ti=h("div","ab-tile"+(k==="mission"?" off":""));ti.style.setProperty("--ab",ABS[k][1]);
     ti.appendChild(h("b",null,kh(n)));ti.appendChild(h("span",null,ABS[k][0]));if(k==="mission")ti.appendChild(h("small","ab-off","មិនរាប់ជាអវត្តមាន"));tiles.appendChild(ti)});c1.appendChild(tiles);
-  var c2=dcard("តាមសមាជិក","ចំនួនថ្ងៃអវត្តមាន · ច្បាប់ ក្នុងឆ្នាំសិក្សានេះ (យឺត = ដង) · បេសកកម្មមិនរាប់"),rows=S.members.slice().sort(memberCmp).map(function(m){var by={};Object.keys(ABS).forEach(function(k){by[k]=0});
-    S.absences.forEach(function(a){if(a.member===m.id&&by[a.type]!=null)by[a.type]+=a.type==="late"?1:absDays(a)});return {m:m,by:by,tot:ABS_COUNTED.reduce(function(x,k){return x+by[k]},0)}});
+  var c2=dcard("តាមសមាជិក","ចំនួនថ្ងៃអវត្តមាន · ច្បាប់ "+(mk==="all"?"ក្នុងឆ្នាំសិក្សានេះ":"ក្នុង"+mlab)+" (យឺត = ដង) · បេសកកម្មមិនរាប់"),rows=S.members.slice().sort(memberCmp).map(function(m){var by={};Object.keys(ABS).forEach(function(k){by[k]=0});
+    monthRecs.forEach(function(a){if(a.member===m.id&&by[a.type]!=null)by[a.type]+=absDaysIn(a,mk)});return {m:m,by:by,tot:ABS_COUNTED.reduce(function(x,k){return x+by[k]},0)}});
   var mx=Math.max.apply(null,rows.map(function(x){return x.tot}).concat([1]));
-  if(!S.absences.length)c2.appendChild(h("div","dempty","មិនទាន់មានកំណត់ត្រា"));
+  if(!monthRecs.length)c2.appendChild(h("div","dempty","មិនមានកំណត់ត្រាក្នុង"+(mk==="all"?"ឆ្នាំសិក្សានេះ":mlab)));
   else rows.forEach(function(x){var row=h("div","ab-row");row.appendChild(h("span","ab-n",x.m.name));var bar=h("div","ab-bar");
     ABS_COUNTED.forEach(function(k){if(!x.by[k])return;var sg=h("i");sg.style.width=(x.by[k]/mx*100)+"%";sg.style.background=ABS[k][1];bar.appendChild(sg);
       hoverTip(sg,x.m.name,[[kh(x.by[k]),ABS[k][0],ABS[k][1]]])});
     row.appendChild(bar);row.appendChild(h("b","ab-v",kh(x.tot)));
     var mi=h("span","ab-mis",x.by.mission?"បេសកកម្ម "+kh(x.by.mission)+" ថ្ងៃ":"");if(x.by.mission)mi.title="បេសកកម្ម មិនរាប់ជាអវត្តមាន";row.appendChild(mi);c2.appendChild(row)});
-  if(S.absences.length){var lg=h("div","lg");ABS_COUNTED.forEach(function(k){var it=h("span"),sw=h("i");sw.style.background=ABS[k][1];it.appendChild(sw);it.appendChild(document.createTextNode(ABS[k][0]));lg.appendChild(it)});lg.style.marginTop="10px";c2.appendChild(lg)}
+  if(monthRecs.length){var lg=h("div","lg");ABS_COUNTED.forEach(function(k){var it=h("span"),sw=h("i");sw.style.background=ABS[k][1];it.appendChild(sw);it.appendChild(document.createTextNode(ABS[k][0]));lg.appendChild(it)});lg.style.marginTop="10px";c2.appendChild(lg)}
   r.appendChild(summaryRow([c1,c2]));
   /* filters */
   var fl=h("div","ab-filter no-print"),chips=h("div","seg");[["","ទាំងអស់"]].concat(Object.keys(ABS).map(function(k){return [k,ABS[k][0]]})).forEach(function(x){
@@ -2234,11 +2262,11 @@ function renderAbsence(r){
   var ms=h("select","f");ms.setAttribute("aria-label","គ្រូ");var o0=h("option",null,"គ្រូទាំងអស់");o0.value="";ms.appendChild(o0);
   S.members.slice().sort(memberCmp).forEach(function(m){var o=h("option",null,m.name);o.value=m.id;ms.appendChild(o)});ms.value=ABV.member;
   ms.addEventListener("change",function(){ABV.member=ms.value;render(true)});fl.appendChild(ms);r.appendChild(fl);
-  var list=S.absences.filter(function(a){return (!ABV.type||a.type===ABV.type)&&(!ABV.member||a.member===ABV.member)}).sort(function(a,b){return String(b.from).localeCompare(String(a.from))||String(b.created).localeCompare(String(a.created))});
-  if(!list.length){r.appendChild(emptyBox("មិនទាន់មានកំណត់ត្រា"));return}
+  var list=monthRecs.filter(function(a){return (!ABV.type||a.type===ABV.type)&&(!ABV.member||a.member===ABV.member)}).sort(function(a,b){return String(b.from).localeCompare(String(a.from))||String(b.created).localeCompare(String(a.created))});
+  if(!list.length){r.appendChild(emptyBox(S.absences.length?"មិនមានកំណត់ត្រាក្នុង"+(mk==="all"?"ឆ្នាំសិក្សានេះ":mlab):"មិនទាន់មានកំណត់ត្រា"));return}
   var last=null;
-  list.forEach(function(a){var mk=String(a.from).slice(0,7);
-    if(mk!==last){last=mk;var mh=h("div","mt-month");mh.appendChild(h("b",null,"ខែ"+KHM[+mk.slice(5,7)-1]+" "+kh(mk.slice(0,4))));var inM=list.filter(function(x){return String(x.from).slice(0,7)===mk}),nc=inM.filter(absCounts).length;
+  list.forEach(function(a){var gk=String(a.from).slice(0,7);
+    if(gk!==last){last=gk;var mh=h("div","mt-month");mh.appendChild(h("b",null,absMonthLabel(gk)));var inM=list.filter(function(x){return String(x.from).slice(0,7)===gk}),nc=inM.filter(absCounts).length;
       mh.appendChild(h("span",null,(nc||inM.length===nc?kh(nc)+" ដង":"")+(inM.length>nc?(nc?" · ":"")+"បេសកកម្ម "+kh(inM.length-nc):"")));r.appendChild(mh)}
     var c=h("div","card ab-card");c.style.setProperty("--ab",(ABS[a.type]||ABS.absent)[1]);
     var top=h("div","ab-top"),bd=h("span","ab-badge t-"+a.type,(ABS[a.type]||["?"])[0]);top.appendChild(bd);top.appendChild(h("b",null,mname(a.member)));
@@ -2290,7 +2318,7 @@ function absForm(){
     if(String(F.reason||"").trim().length<2){toast("សូមបញ្ជាក់មូលហេតុ");var e=document.getElementById("ab_reason");if(e)e.focus();return}
     if(F.type!=="late"&&F.to<F.from){toast("ថ្ងៃបញ្ចប់មុនថ្ងៃចាប់ផ្តើម");return}
     var rec={member:F.member,type:F.type,from:F.from,to:F.type==="late"?F.from:F.to,time:F.type==="late"?F.time:"",reason:F.reason.trim(),note:(F.note||"").trim(),created:F.created,updated:String(Date.now())};
-    ABV.form=null;put("absences",F.id,rec);toast("បានរក្សាទុក")}));
+    ABV.form=null;if(ABV.month!=="all")ABV.month=rec.from.slice(0,7);put("absences",F.id,rec);toast("បានរក្សាទុក")}));
   bx.appendChild(btn("បោះបង់","btn-ghost",function(){ABV.form=null;render(true)}));
   c.appendChild(bx);return c;
 }
