@@ -950,7 +950,11 @@ table.tt{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;
 /* ---- absence · leave · mission · late ---- */
 .ab-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ab-tile{border-radius:14px;padding:12px 14px;background:#f8fafc;border-top:4px solid var(--ab)}.ab-tile b{display:block;font:700 26px var(--font-d);color:var(--xn)}.ab-tile span{font-size:12.5px;color:var(--xmu)}
-.ab-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 34px;gap:10px;align-items:center;padding:4px 0}
+.ab-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 34px 96px;gap:10px;align-items:center;padding:4px 0}
+.ab-mis{font-size:11.5px;color:var(--xmu);white-space:nowrap}
+.ab-off{display:block;font-size:10.5px;color:#2f4a8a;margin-top:2px}.ab-tile.off{background:#fff;border:1px dashed #cfd8e3;border-top:4px solid var(--ab)}.ab-tile.off b{color:var(--xmu)}
+.ab-tag{font-size:11.5px;color:#2f4a8a;background:#eef2fb;border-radius:99px;padding:1px 10px}
+.ab-note{margin:10px 0 0;font-size:12.5px;color:#2f4a8a;background:#eef2fb;border-radius:10px;padding:8px 12px}
 .ab-n{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ab-bar{display:flex;gap:2px;height:14px}.ab-bar i{display:block;height:100%;border-radius:3px;min-width:3px;outline:none}.ab-v{text-align:right;font:700 13px var(--font-d)}
 .ab-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.ab-filter select{max-width:240px}
 .ab-card{margin-bottom:10px;border-left:5px solid var(--ab)!important}
@@ -965,7 +969,7 @@ table.tt{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;
 .ab-rw{margin-top:8px}.ab-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .ab-q{border:1px solid var(--xbd);background:#fff;border-radius:99px;padding:4px 12px;font:600 12.5px var(--font-d);color:var(--xn);cursor:pointer}.ab-q.on{background:var(--xn);color:#fff;border-color:var(--xn)}
 .ab-affbox{margin-top:12px;background:#f8fafc;border-radius:12px;padding:10px 14px;font-size:12.5px}.ab-affbox b{display:block;margin-bottom:4px}.ab-affbox ul{margin:0;padding-left:18px}.ab-affbox span{color:var(--xmu)}
-@media (max-width:767px){.ab-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:767px){.ab-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ab-row{grid-template-columns:minmax(80px,110px) 1fr 28px}.ab-mis{grid-column:2/-1;margin-top:-6px}.ab-mis:empty{display:none}
   table.tt{min-width:600px}.tt td.tt-p,.tt th.tt-p{position:sticky;left:0;z-index:2;width:62px}.tt td.tt-p{box-shadow:4px 0 6px -4px rgba(15,42,74,.18)}
   .ab-filter .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.ab-filter .seg button{white-space:nowrap;flex:0 0 auto}}
 
@@ -2187,6 +2191,9 @@ var ABS={absent:["អវត្តមាន","#c2413b"],leave:["សុំច្�
 var ABS_REASONS={absent:["ឈឺ","កិច្ចការគ្រួសារ","មានធុរៈបន្ទាន់","មិនបានជូនដំណឹង"],leave:["ឈឺ","កិច្ចការគ្រួសារ","ពិធីបុណ្យ / មង្គលការ","សុខភាពគ្រួសារ"],
   mission:["វគ្គបណ្តុះបណ្តាល","ប្រជុំខាងក្រៅ","បេសកកម្មក្រសួង / មន្ទីរ","អមដំណើរសិស្ស"],late:["ស្ទះចរាចរណ៍","ភ្លៀង / អាកាសធាតុ","បញ្ហាយានជំនិះ","កិច្ចការគ្រួសារ"]};
 var ABV={form:null,type:"",member:""};
+/* a mission is official work away from school: listed (and its classes shown for substitutes) but never counted as absence */
+var ABS_COUNTED=["absent","leave","late"];
+function absCounts(a){return ABS_COUNTED.indexOf(a.type)>=0}
 function absDays(a){var f=Date.parse(a.from+"T00:00:00"),t=Date.parse((a.to||a.from)+"T00:00:00");return isNaN(f)||isNaN(t)?1:Math.round((t-f)/86400000)+1}
 /* which classes a record touches, from the teacher's timetable (late: periods before the arrival time) */
 function absAffected(a){var slots=ttSlots(a.member),out=[];if(!slots.length)return out;
@@ -2201,23 +2208,25 @@ function absAffectedText(list){if(!list.length)return "";var hrs=list.reduce(fun
 function renderAbsence(r){
   var now=todayIso().slice(0,7),mine=meId();
   var monthRecs=S.absences.filter(function(a){return String(a.from).slice(0,7)===now});
-  r.appendChild(pageHead("អវត្តមាន · ច្បាប់","ខែ"+KHM[+now.slice(5,7)-1]+"៖ "+kh(monthRecs.length)+" ដង · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
+  var mCount=monthRecs.filter(absCounts).length,mMis=monthRecs.length-mCount;
+  r.appendChild(pageHead("អវត្តមាន · ច្បាប់","ខែ"+KHM[+now.slice(5,7)-1]+"៖ "+kh(mCount)+" ដង"+(mMis?" · បេសកកម្ម "+kh(mMis)+" ដង (មិនរាប់ជាអវត្តមាន)":"")+" · គ្រប់ប្រភេទត្រូវបញ្ជាក់មូលហេតុ",
     ro()||!S.members.length?null:btn("+ កត់ត្រា","btn-primary",function(){absOpen(null)})));
   if(!S.members.length){r.appendChild(needMembers());return}
   if(ABV.form)popCard(absForm(),function(){ABV.form=null;render(true)});
   /* summary: this month by type · this school year by teacher (days) */
   var c1=dcard("ខែនេះ","ចំនួនដង តាមប្រភេទ"),tiles=h("div","ab-tiles");
-  Object.keys(ABS).forEach(function(k){var n=monthRecs.filter(function(a){return a.type===k}).length,ti=h("div","ab-tile");ti.style.setProperty("--ab",ABS[k][1]);
-    ti.appendChild(h("b",null,kh(n)));ti.appendChild(h("span",null,ABS[k][0]));tiles.appendChild(ti)});c1.appendChild(tiles);
-  var c2=dcard("តាមសមាជិក","ចំនួនថ្ងៃក្នុងឆ្នាំសិក្សានេះ (យឺត = ដង)"),rows=S.members.slice().sort(memberCmp).map(function(m){var by={};Object.keys(ABS).forEach(function(k){by[k]=0});
-    S.absences.forEach(function(a){if(a.member===m.id&&by[a.type]!=null)by[a.type]+=a.type==="late"?1:absDays(a)});return {m:m,by:by,tot:Object.keys(by).reduce(function(x,k){return x+by[k]},0)}});
+  Object.keys(ABS).forEach(function(k){var n=monthRecs.filter(function(a){return a.type===k}).length,ti=h("div","ab-tile"+(k==="mission"?" off":""));ti.style.setProperty("--ab",ABS[k][1]);
+    ti.appendChild(h("b",null,kh(n)));ti.appendChild(h("span",null,ABS[k][0]));if(k==="mission")ti.appendChild(h("small","ab-off","មិនរាប់ជាអវត្តមាន"));tiles.appendChild(ti)});c1.appendChild(tiles);
+  var c2=dcard("តាមសមាជិក","ចំនួនថ្ងៃអវត្តមាន · ច្បាប់ ក្នុងឆ្នាំសិក្សានេះ (យឺត = ដង) · បេសកកម្មមិនរាប់"),rows=S.members.slice().sort(memberCmp).map(function(m){var by={};Object.keys(ABS).forEach(function(k){by[k]=0});
+    S.absences.forEach(function(a){if(a.member===m.id&&by[a.type]!=null)by[a.type]+=a.type==="late"?1:absDays(a)});return {m:m,by:by,tot:ABS_COUNTED.reduce(function(x,k){return x+by[k]},0)}});
   var mx=Math.max.apply(null,rows.map(function(x){return x.tot}).concat([1]));
   if(!S.absences.length)c2.appendChild(h("div","dempty","មិនទាន់មានកំណត់ត្រា"));
   else rows.forEach(function(x){var row=h("div","ab-row");row.appendChild(h("span","ab-n",x.m.name));var bar=h("div","ab-bar");
-    Object.keys(ABS).forEach(function(k){if(!x.by[k])return;var sg=h("i");sg.style.width=(x.by[k]/mx*100)+"%";sg.style.background=ABS[k][1];bar.appendChild(sg);
+    ABS_COUNTED.forEach(function(k){if(!x.by[k])return;var sg=h("i");sg.style.width=(x.by[k]/mx*100)+"%";sg.style.background=ABS[k][1];bar.appendChild(sg);
       hoverTip(sg,x.m.name,[[kh(x.by[k]),ABS[k][0],ABS[k][1]]])});
-    row.appendChild(bar);row.appendChild(h("b","ab-v",kh(x.tot)));c2.appendChild(row)});
-  if(S.absences.length){var lg=h("div","lg");Object.keys(ABS).forEach(function(k){var it=h("span"),sw=h("i");sw.style.background=ABS[k][1];it.appendChild(sw);it.appendChild(document.createTextNode(ABS[k][0]));lg.appendChild(it)});lg.style.marginTop="10px";c2.appendChild(lg)}
+    row.appendChild(bar);row.appendChild(h("b","ab-v",kh(x.tot)));
+    var mi=h("span","ab-mis",x.by.mission?"បេសកកម្ម "+kh(x.by.mission)+" ថ្ងៃ":"");if(x.by.mission)mi.title="បេសកកម្ម មិនរាប់ជាអវត្តមាន";row.appendChild(mi);c2.appendChild(row)});
+  if(S.absences.length){var lg=h("div","lg");ABS_COUNTED.forEach(function(k){var it=h("span"),sw=h("i");sw.style.background=ABS[k][1];it.appendChild(sw);it.appendChild(document.createTextNode(ABS[k][0]));lg.appendChild(it)});lg.style.marginTop="10px";c2.appendChild(lg)}
   r.appendChild(summaryRow([c1,c2]));
   /* filters */
   var fl=h("div","ab-filter no-print"),chips=h("div","seg");[["","ទាំងអស់"]].concat(Object.keys(ABS).map(function(k){return [k,ABS[k][0]]})).forEach(function(x){
@@ -2229,10 +2238,12 @@ function renderAbsence(r){
   if(!list.length){r.appendChild(emptyBox("មិនទាន់មានកំណត់ត្រា"));return}
   var last=null;
   list.forEach(function(a){var mk=String(a.from).slice(0,7);
-    if(mk!==last){last=mk;var mh=h("div","mt-month");mh.appendChild(h("b",null,"ខែ"+KHM[+mk.slice(5,7)-1]+" "+kh(mk.slice(0,4))));mh.appendChild(h("span",null,kh(list.filter(function(x){return String(x.from).slice(0,7)===mk}).length)+" ដង"));r.appendChild(mh)}
+    if(mk!==last){last=mk;var mh=h("div","mt-month");mh.appendChild(h("b",null,"ខែ"+KHM[+mk.slice(5,7)-1]+" "+kh(mk.slice(0,4))));var inM=list.filter(function(x){return String(x.from).slice(0,7)===mk}),nc=inM.filter(absCounts).length;
+      mh.appendChild(h("span",null,(nc||inM.length===nc?kh(nc)+" ដង":"")+(inM.length>nc?(nc?" · ":"")+"បេសកកម្ម "+kh(inM.length-nc):"")));r.appendChild(mh)}
     var c=h("div","card ab-card");c.style.setProperty("--ab",(ABS[a.type]||ABS.absent)[1]);
-    var top=h("div","ab-top"),bd=h("span","ab-badge",(ABS[a.type]||["?"])[0]);top.appendChild(bd);top.appendChild(h("b",null,mname(a.member)));
-    var days=absDays(a);top.appendChild(h("span","ab-when",fdate(a.from)+(a.to&&a.to!==a.from?" – "+fdate(a.to)+" ("+kh(days)+" ថ្ងៃ)":"")+(a.type==="late"&&a.time?" · មកដល់ "+kh(a.time):"")));c.appendChild(top);
+    var top=h("div","ab-top"),bd=h("span","ab-badge t-"+a.type,(ABS[a.type]||["?"])[0]);top.appendChild(bd);top.appendChild(h("b",null,mname(a.member)));
+    var days=absDays(a);top.appendChild(h("span","ab-when",fdate(a.from)+(a.to&&a.to!==a.from?" – "+fdate(a.to)+" ("+kh(days)+" ថ្ងៃ)":"")+(a.type==="late"&&a.time?" · មកដល់ "+kh(a.time):"")));
+    if(!absCounts(a))top.appendChild(h("span","ab-tag","មិនរាប់ជាអវត្តមាន"));c.appendChild(top);
     c.appendChild(h("div","ab-reason",a.hidden?"មូលហេតុ៖ (សម្រាប់តែគ្រូម្នាក់នោះ និងអ្នកគ្រប់គ្រង)":"មូលហេតុ៖ "+a.reason+(a.note?" · "+a.note:"")));
     var af=absAffectedText(absAffected(a));if(af)c.appendChild(h("div","ab-aff",af));
     if(canEdit(a)){var bx=h("div","ab-act no-print");bx.appendChild(btn("កែ","btn-ghost btn-sm",function(){absOpen(a)}));
@@ -2259,6 +2270,7 @@ function absForm(){
   if(F.type!=="late"){var to=inputF("ab_to","","date"),ti=to.querySelector("input");ti.value=F.to;ti.min=F.from;ti.addEventListener("change",function(){F.to=ti.value;render(true)});f.appendChild(labeled("ដល់ថ្ងៃ",to,"ab_to"))}
   else{var tm=inputF("ab_time","","time"),tmi=tm.querySelector("input");tmi.value=F.time;tmi.addEventListener("change",function(){F.time=tmi.value;render(true)});f.appendChild(labeled("មកដល់ម៉ោង",tm,"ab_time"))}
   c.appendChild(f);
+  if(F.type==="mission")c.appendChild(h("p","ab-note","បេសកកម្ម មិនរាប់ជាអវត្តមានទេ — កត់ត្រាដើម្បីដឹង និងរៀបចំអ្នកបង្រៀនជំនួស។"));
   /* reason: quick picks + free text (required) */
   var rw=h("div","ab-rw");rw.appendChild(h("label","f","មូលហេតុ (ចាំបាច់)"));var qp=h("div","ab-quick");
   ABS_REASONS[F.type].forEach(function(q){var b=h("button","ab-q"+(F.reason===q?" on":""),q);b.type="button";b.addEventListener("click",function(){F.reason=q;var e=document.getElementById("ab_reason");if(e){e.value=q;e.focus()}
