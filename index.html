@@ -2852,8 +2852,15 @@ function obNew(){
   OB={id:nid(),member:me?me.id:"",observer:"",date:"",cls:"",lesson:"",data:obBlank(),created:String(Date.now()),isNew:true};
   OB._base={member:"",observer:"",date:"",cls:"",lesson:"",data:"{}"};OB._orig=obSnap(OB);
 }
+/* the teacher's form shows the lesson (observers' mean scores + merged text, read-only): laid over the form's own data, never saved back */
+var OBVIEW_ALWAYS=["s","n","gen","c1o","c2o","c3","c1t","c2t"],OBVIEW_IFEMPTY=["round","subject","time","room","total","absent","chap","ln","less","content","ld","lm","ly","sak","be","gd","gm","gy"];
+function obViewed(ob,own){var d=Object.assign(obBlank(),own);
+  if(obRoleOf({data:d})==="teacher"&&ob.view){OBVIEW_ALWAYS.forEach(function(k){if(ob.view[k]!==undefined)d[k]=ob.view[k]});OBVIEW_IFEMPTY.forEach(function(k){if(!String(own[k]||"").trim()&&ob.view[k]!==undefined&&ob.view[k]!=="")d[k]=ob.view[k]})}
+  if(!d.s)d.s={};if(!d.n)d.n={};return d}
+function obOwnOf(ob){return obRoleOf(ob)==="teacher"?Object.assign({},ob._own||{},{tl:ob.data.tl||"",ti:ob.data.ti||"",tp:ob.data.tp||""}):ob.data}
 function obOpen(rec){var d={};try{d=JSON.parse(rec.data||"{}")}catch(e){}
-  OB=Object.assign({},rec,{data:Object.assign(obBlank(),d),isNew:false});if(!OB.data.s)OB.data.s={};if(!OB.data.n)OB.data.n={};
+  var vw=null;try{vw=rec.view?JSON.parse(rec.view):null}catch(e){}
+  OB=Object.assign({},rec,{data:Object.assign(obBlank(),d),isNew:false,view:vw,_own:d});OB.data=obViewed(OB,d);if(!OB.data.s)OB.data.s={};if(!OB.data.n)OB.data.n={};
   /* older forms stored only the last digit of the year after a fixed "២០២" */
   var gy=OB.data.gy;if(gy&&/^[0-9]$/.test(gy))OB.data.gy="202"+gy;else if(gy&&/^[០-៩]$/.test(gy))OB.data.gy="២០២"+gy;
   /* older forms printed a fixed "២៥៧០"; keep that so they still print the same */
@@ -2908,18 +2915,18 @@ function obSave(){
   if(!OB.member){toast("សូមជ្រើសគ្រូបង្រៀន");return}
   if(OB.saving)return;
   if(OB.data.be==null)OB.data.be=beYear(OB.date); /* store the year shown, so the form prints the same later */
-  var ob=OB,snap=obSnap(ob),sent=JSON.parse(JSON.stringify(ob.data));ob.saving=true;
-  var rec={id:ob.id,member:ob.member,observer:ob.observer,observerId:ob.observerId||"",session:ob.session||"",date:ob.date,cls:ob.cls,lesson:ob.data.less||ob.lesson,data:JSON.stringify(ob.data)};
+  var ob=OB,snap=obSnap(ob),sent=JSON.parse(JSON.stringify(obOwnOf(ob)));ob.saving=true;
+  var rec={id:ob.id,member:ob.member,observer:ob.observer,observerId:ob.observerId||"",session:ob.session||"",date:ob.date,cls:ob.cls,lesson:ob.data.less||ob.lesson,data:JSON.stringify(sent)};
   toast("កំពុងរក្សាទុក…");mut++;pending++;setStatus("busy","កំពុងរក្សាទុក…");render(true);
   google.script.run.withSuccessHandler(function(res){ok();ob.saving=false;
       var srv={};try{srv=JSON.parse(res.data||"{}")}catch(e){}
       var others=canon(srv)!==canon(sent); /* the server copy differs from what I sent → someone else's edits came in */
       /* keep anything typed while the save was on its way */
-      var now=JSON.parse(JSON.stringify(ob.data)),data=merge3(srv,sent,now);
+      var now=JSON.parse(JSON.stringify(obOwnOf(ob))),data=merge3(srv,sent,now);ob._own=data;
       ob.member=obSnap(ob)===snap?res.member:ob.member;ob.observer=obSnap(ob)===snap?res.observer:ob.observer;
-      ob.data=Object.assign(obBlank(),data);if(!ob.data.s)ob.data.s={};if(!ob.data.n)ob.data.n={};
+      ob.data=obViewed(ob,data);
       ob._base={member:res.member,observer:res.observer,observerId:res.observerId||"",session:res.session||"",date:res.date,cls:res.cls,lesson:res.lesson,data:res.data};ob.observerId=res.observerId||"";ob.session=res.session||"";ob.isNew=false;ob.created=res.created;ob.createdBy=res.createdBy;
-      ob._orig=obSnap(Object.assign({},ob,{data:Object.assign(obBlank(),srv)}));
+      ob._orig=obSnap(Object.assign({},ob,{data:obViewed(ob,srv)}));
       var sum=obSum1(res),i=S.observations.findIndex(function(x){return x.id===res.id});if(i>=0)S.observations[i]=sum;else S.observations.push(sum);
       toast(others?"បានរក្សាទុក · បានបញ្ចូលការកែពីអ្នកផ្សេងផងដែរ":"បានរក្សាទុក");if(OB===ob)render(true)})
     .withFailureHandler(function(e){ob.saving=false;pending=Math.max(0,pending-1);var m=(e&&e.message)?String(e.message).replace(/^Error:\s*/,""):"";
@@ -3169,7 +3176,7 @@ function renderObDoc(r){
   var D=OB.data,role=D.role==="teacher"||D.role==="joint"?D.role:"",fin=role==="joint"&&obFinalOf(OB);obPageStyle();
   var bar=h("div","page-h no-print");
   var l=h("div");l.appendChild(h("b",null,role==="teacher"?"ទម្រង់របស់គ្រូបង្រៀន · "+mname(OB.member):role==="joint"?"របាយការណ៍រួមនៃការសង្កេត":"ទម្រង់សង្កេតការបង្រៀន/ថ្នាក់និទស្សន៍"));
-  l.appendChild(h("span",null,role==="teacher"?"គ្រូបង្រៀនសរសេរចំណុចខ្វះខាត · ចំណុចកែលម្អ · ផែនការបន្ត — អ្នកសង្កេតនឹងយកទៅសំយោគក្នុងរបាយការណ៍រួម":role==="joint"?"សំយោគពីទម្រង់អ្នកសង្កេតទាំងអស់ និងទម្រង់គ្រូ · អ្នកសង្កេតអាចកែ រួចចុច «សម្រេចយក»":"អ្នកសង្កេតដាក់ពិន្ទុ និងសរសេរកំណត់ត្រា · ចុច «សំយោគរបាយការណ៍» ដើម្បីបង្កើតរបាយការណ៍រួម"));bar.appendChild(l);
+  l.appendChild(h("span",null,role==="teacher"?"ឃើញទម្រង់ទាំងមូល (ពិន្ទុ និងកំណត់ត្រារបស់អ្នកសង្កេត — មើលតែប៉ុណ្ណោះ) · គ្រូសរសេរតែ ចំណុចខ្វះខាត · ចំណុចកែលម្អ · ផែនការបន្ត":role==="joint"?"សំយោគពីទម្រង់អ្នកសង្កេតទាំងអស់ និងទម្រង់គ្រូ · អ្នកសង្កេតអាចកែ រួចចុច «សម្រេចយក»":"អ្នកសង្កេតដាក់ពិន្ទុ និងសរសេរកំណត់ត្រា · ចុច «សំយោគរបាយការណ៍» ដើម្បីបង្កើតរបាយការណ៍រួម"));bar.appendChild(l);
   var ba=h("div");ba.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
   ba.appendChild(btn("← បិទ","btn-ghost",function(){var close=function(){OB=null;render(true)};
     if(obDirty())confirmBox("មានការកែប្រែដែលមិនទាន់រក្សាទុក។ បិទដោយមិនរក្សាទុក?",close,"បិទ");else close()}));
@@ -3182,7 +3189,7 @@ function renderObDoc(r){
   if(role==="joint"){var sy=D.syn||{},jb=h("div","ob-jbanner no-print"+(fin?" final":""));
     jb.appendChild(h("b",null,fin?"✓ បានសម្រេចយករបាយការណ៍រួម":"ព្រាងរបាយការណ៍រួម"));
     jb.appendChild(document.createTextNode(fin?" ដោយ "+(D.final.by||"—")+" · "+fdt(D.final.at)+" — ជារបាយការណ៍ចុងក្រោយ (មិនអាចកែបានទេ លុះត្រាតែ «ដកការសម្រេច»)":" — សំយោគពីអ្នកសង្កេត "+kh(sy.n||0)+" នាក់"+(sy.by?" ("+sy.by+" · "+fdt(sy.at)+")":"")+" · ពិន្ទុជាមធ្យម (បង្គត់) · ពិនិត្យ កែ ហើយចុច «សម្រេចយក»"));r.appendChild(jb)}
-  if(role==="teacher"&&!ro()&&canEditOb(OB)){var tb=h("div","ob-jbanner no-print");tb.appendChild(document.createTextNode("សូមសរសេរ ៣ ផ្នែកខាងក្រោម រួចចុច «រក្សាទុក» — អ្នកសង្កេតនឹងយកអត្ថបទនេះទៅដាក់ក្នុងរបាយការណ៍រួម។"));r.appendChild(tb)}
+  if(role==="teacher"&&!ro()&&canEditOb(OB)){var tb=h("div","ob-jbanner no-print");tb.appendChild(document.createTextNode("ទម្រង់ទាំងមូលបង្ហាញជូនគ្រូមើល (ពិន្ទុជាមធ្យមនៃអ្នកសង្កេត និងកំណត់ត្រារបស់ពួកគាត់)។ សូមសរសេរតែ ៣ ប្រអប់នៅផ្នែកទី III គឺ ចំណុចខ្វះខាត · ចំណុចកែលម្អ · ផែនការបន្ត រួចចុច «រក្សាទុក» — អ្នកសង្កេតនឹងយកទៅសំយោគក្នុងរបាយការណ៍រួម។"));r.appendChild(tb)}
   if(!ro()&&!canEditOb(OB)){var nb2=h("div","ro-banner no-print");nb2.appendChild(h("span",null,role==="teacher"?"អ្នកអាចមើលបានតែប៉ុណ្ណោះ — ទម្រង់នេះសម្រាប់ "+mname(OB.member)+" (គ្រូបង្រៀន)":role==="joint"?"អ្នកអាចមើលបានតែប៉ុណ្ណោះ — "+(fin?"របាយការណ៍រួមត្រូវបានសម្រេចយករួច":"មានតែអ្នកសង្កេតនៃមេរៀននេះទេដែលកែរបាយការណ៍រួមបាន"):"អ្នកអាចមើលបានតែប៉ុណ្ណោះ — ទម្រង់នេះសម្រាប់ "+(OB.observer||"អ្នកសង្កេត")+" (អ្នកសង្កេត)"));r.appendChild(nb2)}
 
   var wrap=h("div","obwrap"),doc=h("div","obdoc");wrap.appendChild(doc);r.appendChild(wrap);if(ro()||!canEditOb(OB))doc.inert=true; /* view and print only */
@@ -3199,7 +3206,7 @@ function renderObDoc(r){
     kb.addEventListener("click",function(){D.kind=o[0];[].forEach.call(kr.querySelectorAll(".ob-opt"),function(x,i){var a=["observe","model"][i]===D.kind;x.classList.toggle("on",a);x.setAttribute("aria-checked",a?"true":"false");x.textContent=(a?"☑ ":"☐ ")+["សង្កេតការបង្រៀន","ថ្នាក់និទស្សន៍"][i]})});
     kr.appendChild(kb)});
   doc.appendChild(kr);
-  if(role!=="teacher"){var g=h("div","ob-goal");var gp=h("div");gp.appendChild(h("b",null,"គោលបំណង: "));gp.appendChild(document.createTextNode("ទម្រង់នេះត្រូវបានប្រើដោយគ្រូប្រឹក្សាគរុកោសល្យ និងគ្រូបង្រៀន"));g.appendChild(gp);
+  {var g=h("div","ob-goal");var gp=h("div");gp.appendChild(h("b",null,"គោលបំណង: "));gp.appendChild(document.createTextNode("ទម្រង់នេះត្រូវបានប្រើដោយគ្រូប្រឹក្សាគរុកោសល្យ និងគ្រូបង្រៀន"));g.appendChild(gp);
   var ul=h("ul");
   var li1=h("li");li1.appendChild(h("b",null,"មុនពេល ក្នុងអំឡុងពេល និងពេលបញ្ចប់ការសង្កេត។"));li1.appendChild(document.createTextNode(" គ្រូប្រឹក្សាគរុកោសល្យ និងគ្រូបង្រៀនត្រូវតែបំពេញទម្រង់នេះ និងមើលពីកម្រិតពិន្ទុអំឡុងពេលសង្កេតក្នុងគោលបំណងដើម្បីស្វែងរកចំណុចល្អ និងចំណុចគួរកែលម្អបន្ថែម។"));ul.appendChild(li1);
   ul.appendChild(h("li",null,"ការចុះសង្កេតការបង្រៀន ឬថ្នាក់និទស្សន៍ នឹងត្រូវសុំការអនុញ្ញាតថតជាវីដេអូ និងរូបភាពមុននឹងឈានដល់ការប្រឹក្សា ឬប្រជុំឆ្លុះបញ្ចាំង និងដើម្បីរក្សាទុកជាឯកសារសម្រាប់សាលា។"));
@@ -3238,8 +3245,8 @@ function renderObDoc(r){
   var c2=h("div");c2.style.paddingLeft="12%";c2.appendChild(frag("ខ្លឹមសារ៖ ",obD("content","80%","ខ្លឹមសារ")));cc.appendChild(c2);
   obCell(r4,cc,"",4);t1.appendChild(r4);doc.appendChild(t1);
 
-  /* part 2 (not on the teacher's form) */
-  if(role!=="teacher"){
+  /* part 2 */
+  {
   doc.appendChild(h("div","ob-band moul","ផ្នែកទី២: លក្ខណៈវិនិច្ឆ័យការសង្កេត"));
   var sc=h("div","ob-scale");sc.appendChild(h("span","moul ob-red ob-sclbl","កម្រិតពិន្ទុ"));sc.appendChild(h("span","ob-red ob-b","0=គ្មាន"));
   var ar=h("div","ob-arrow");var an=h("div","ob-an");an.appendChild(h("span",null,"១"));an.appendChild(h("i"));an.appendChild(h("span",null,"៥"));ar.appendChild(an);
@@ -3266,9 +3273,9 @@ function renderObDoc(r){
   var s1=h("div","ob-b");s1.appendChild(frag("ថ្ងៃ",obD("ld","100px","ថ្ងៃ (ចន្ទគតិ)")," ខែ",obD("lm","74px","ខែ (ចន្ទគតិ)")," ឆ្នាំ",obD("ly","62px","ឆ្នាំ (សត្វ)")," ",obD("sak","58px","ស័ក"),"ស័ក ព.ស. ",be));sg.appendChild(s1);
   var s2=h("div","ob-b");s2.appendChild(frag("រាជធានីភ្នំពេញ ថ្ងៃទី",obD("gd","90px","ថ្ងៃទី")," ខែ",obD("gm","70px","ខែ")," ឆ្នាំ២០២",gyTail));sg.appendChild(s2);
   sg.appendChild(h("div","ob-b ob-sn","ឈ្មោះ និងហត្ថលេខា"));
-  var s4=h("div","ob-who");s4.appendChild(h("span",null,"គ្រូបង្រៀន"));if(role!=="teacher")s4.appendChild(h("span",null,"គ្រូសង្កេត"));sg.appendChild(s4);
+  var s4=h("div","ob-who");s4.appendChild(h("span",null,"គ្រូបង្រៀន"));s4.appendChild(h("span",null,"គ្រូសង្កេត"));sg.appendChild(s4);
   doc.appendChild(sg);
-  if(role!=="teacher"){var ap=h("div","ob-approve");ap.appendChild(h("div",null,"បានឃើញ និងឯកភាព"));ap.appendChild(h("div","moul","ជ.គណៈគ្រប់គ្រងសាលារៀនជំនាន់ថ្មី"));ap.appendChild(h("div","moul ob-ind","ប្រធាន"));doc.appendChild(ap)}
+  {var ap=h("div","ob-approve");ap.appendChild(h("div",null,"បានឃើញ និងឯកភាព"));ap.appendChild(h("div","moul","ជ.គណៈគ្រប់គ្រងសាលារៀនជំនាន់ថ្មី"));ap.appendChild(h("div","moul ob-ind","ប្រធាន"));doc.appendChild(ap)}
   /* the teacher's form: only the three boxes are writable; the lesson data above is fixed */
   if(role==="teacher")[].forEach.call(doc.querySelectorAll("input,select,textarea,button"),function(e){if(!e.closest(".ob-ed"))e.disabled=true});
 }
@@ -3278,14 +3285,8 @@ function obPart3(doc,role){
   var ed=function(key,n,label){var b=obLined(key,n,label);b.classList.add("ob-ed");return b};
   var t3=h("table","obt ob-t3"),cg3=h("colgroup");["50%","50%"].forEach(function(w){var c=h("col");c.style.width=w;cg3.appendChild(c)});t3.appendChild(cg3);
   var row=function(cells){var tr=h("tr");cells.forEach(function(x){obCell(tr,x[0],x[1],x[2])});t3.appendChild(tr);return tr};
-  if(role==="teacher"){
-    doc.appendChild(h("div","ob-band moul","ផ្នែកទី III : ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន"));
-    row([["កំណត់ត្រារបស់គ្រូបង្រៀន","ob-peach moul ob-c",2]]);
-    row([["១. ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន៖","moul",2]]);row([[ed("tl",10,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc",2]]);
-    row([["២. ចំណុចកែលម្អរបស់គ្រូបង្រៀន៖","moul",2]]);row([[ed("ti",10,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc",2]]);
-    row([["៣. ផែនការបន្ត៖","moul",2]]);row([[ed("tp",11,"ផែនការបន្ត"),"ob-lc",2]]);
-  }else{
-    var jt=role==="joint",two=legacyT;
+  {
+    var jt=role==="joint"||role==="teacher",two=legacyT,tb=function(key,n,label){return role==="teacher"?ed(key,n,label):obLined(key,n,label)};
     doc.appendChild(h("div","ob-band moul","ផ្នែកទី III : កំណត់ហេតុនៃការសង្កេត"));
     row([[jt?"កំណត់ត្រាមតិយល់ឃើញ (សំយោគពីអ្នកសង្កេតទាំងអស់)":"កំណត់ត្រាមតិយល់ឃើញ","ob-peach moul ob-c",2]]);
     row([["ដំណើរការទូទៅនៃការបង្រៀន","ob-peach moul",2]]);
@@ -3296,12 +3297,12 @@ function obPart3(doc,role){
     row(two?[[obLined("c1o",8,"ចំណុចល្អ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc"],[obLined("c1t",8,"ចំណុចល្អ — គ្រូបង្រៀន"),"ob-lc"]]:[[obLined("c1o",8,"ចំណុចល្អ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc",2]]);
     row([["២.ចំណុចដែលគ្រូបង្រៀនគួរយកទៅអភិវឌ្ឍន៍បន្ថែម៖","moul",2]]);
     row(two?[[obLined("c2o",8,"ចំណុចគួរអភិវឌ្ឍ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc"],[obLined("c2t",8,"ចំណុចគួរអភិវឌ្ឍ — គ្រូបង្រៀន"),"ob-lc"]]:[[obLined("c2o",8,"ចំណុចគួរអភិវឌ្ឍ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc",2]]);
-    if(jt){row([["ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (ពីទម្រង់គ្រូ)","ob-peach moul ob-c",2]]);
+    if(jt){row([[role==="teacher"?"ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (សូមសរសេរ ៣ ប្រអប់នេះ)":"ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (ពីទម្រង់គ្រូ)","ob-peach moul ob-c",2]]);
       row([["ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន","moul ob-c"],["ចំណុចកែលម្អរបស់គ្រូបង្រៀន","moul ob-c"]]);
-      row([[obLined("tl",8,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc"],[obLined("ti",8,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc"]])}
+      row([[tb("tl",8,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc"],[tb("ti",8,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc"]])}
     row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
     row([[obLined("c3",11,"ផែនការកែលម្អ"),"ob-lc",2]]);
-    if(jt){row([["ផែនការបន្តរបស់គ្រូបង្រៀន","moul",2]]);row([[obLined("tp",8,"ផែនការបន្តរបស់គ្រូបង្រៀន"),"ob-lc",2]])}
+    if(jt){row([["ផែនការបន្តរបស់គ្រូបង្រៀន","moul",2]]);row([[tb("tp",8,"ផែនការបន្តរបស់គ្រូបង្រៀន"),"ob-lc",2]])}
   }
   doc.appendChild(t3);
 }
