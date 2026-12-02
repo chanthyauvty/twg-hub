@@ -1052,6 +1052,16 @@ body.pop-open{overflow:hidden}
 .ob-opt{border:0;background:none;font:inherit;color:inherit;margin-right:18px;padding:2px 4px;cursor:pointer;border-radius:6px}.ob-opt:hover{background:rgba(15,42,74,.06)}.ob-opt.on{font-weight:700}
 .ob-kindsel{margin-top:4px}
 @media print{.ob-opt{cursor:default;background:none!important}}
+
+/* ---- observation | model class: two separate sections ---- */
+.ob-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.ob-tab{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #dfe4ea;background:#fff;border-radius:14px;padding:9px 18px;font:700 14px var(--font-d);color:var(--xn);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.ob-tab:hover{transform:translateY(-1px)}
+.ob-tab em{font-style:normal;font-size:12px;min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;background:#eef1f6;color:var(--xmu)}
+.ob-tab.t-observe.on{background:#0f2a4a;border-color:#0f2a4a;color:#fff}.ob-tab.t-observe.on em{background:rgba(255,255,255,.2);color:#fff}
+.ob-tab.t-model.on{background:#d4a64a;border-color:#d4a64a;color:#0f2a4a}.ob-tab.t-model.on em{background:rgba(15,42,74,.15);color:#0f2a4a}
+.ob-tbl.k-model td.pl-wk{background:#fbf4e3}.ob-tbl.k-model tr.pl-alt td.pl-wk{background:#f6ebd0}.ob-tbl.k-model tr.pl-first td{border-top-color:#ecd9a8}
+.ob-rb{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1278,7 +1288,7 @@ function ro(){return !!YR.readonly}
 function roStop(){if(!ro())return false;toast("ឆ្នាំសិក្សា "+kh(YR.viewing)+" មើលបានតែប៉ុណ្ណោះ");return true}
 /* reference month: today for the current year; for an older year, its last month with lesson-plan data (or its August) */
 function ymRef(){if(!ro())return ymNow();var m=S.lessoncounts.map(function(x){return x.month}).filter(Boolean).sort().pop();return m||(String(YR.viewing).slice(5,9)+"-08")}
-function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TTV.edit=null;TTV.imp=null;ABV.form=null;ABV.month="";OBV.month="";OBV.teacher="";OBV.observer="";OBV.kind="";TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
+function switchYear(id){VIEWYEAR=id===YR.current?null:id;OB=null;MT=null;TTV.edit=null;TTV.imp=null;ABV.form=null;ABV.month="";OBV.month="";OBV.teacher="";OBV.observer="";TPF=null;MEDIT=null;LCV.from=LCV.to=null;LCV.imp=null;setStatus("busy","កំពុងបើកឆ្នាំសិក្សា "+kh(id)+"…");load(true)}
 function newYearDialog(){
   var y0=+String(YR.current||ymNow()).slice(0,4)+1,inp=h("input");inp.className="dl-year";inp.value=y0+"-"+(y0+1);inp.setAttribute("aria-label","ឆ្នាំសិក្សាថ្មី");
   inp.style.cssText="display:block;width:100%;margin:0 0 14px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit";
@@ -2923,12 +2933,13 @@ function renderObserve(r){
   if(!OB){
     if(OBSET){renderObSetup(r);return}
     if(CMP){renderObCompare(r);return}
-    var nb=btn("+ ការសង្កេតថ្មី","btn-primary",function(){if(!S.members.length){toast("សូមបន្ថែមសមាជិកជាមុន");return}OBSET={member:"",observers:{},guest:"",date:"",cls:"",round:"",kind:"observe"};dropDrafts=true;render(true)});
+    var nb=btn(OBV.kind==="model"?"+ ថ្នាក់និទស្សន៍ថ្មី":"+ ការសង្កេតថ្មី","btn-primary",function(){if(!S.members.length){toast("សូមបន្ថែមសមាជិកជាមុន");return}OBSET={member:"",observers:{},guest:"",date:"",cls:"",round:"",kind:OBV.kind==="model"?"model":"observe"};dropDrafts=true;render(true)});
     if(ro())nb.hidden=true;
-    r.appendChild(pageHead("ការសង្កេតការបង្រៀន/ថ្នាក់និទស្សន៍","អ្នកសង្កេត និងគ្រូបង្រៀនបំពេញរួមគ្នា · បោះពុម្ព ឬរក្សាទុកជា PDF",nb));
+    r.appendChild(pageHead(OBV.kind==="model"?"ថ្នាក់និទស្សន៍":"ការសង្កេតការបង្រៀន","អ្នកសង្កេត និងគ្រូបង្រៀនបំពេញរួមគ្នា · បោះពុម្ព ឬរក្សាទុកជា PDF",nb));
     if(!S.observations.length){r.appendChild(emptyBox("មិនទាន់មានទម្រង់សង្កេត"));return}
     var all=obSessions(),mk=obMonth(),mlab=mk==="all"?"ទាំងឆ្នាំសិក្សា":absMonthLabel(mk);
     var set={};all.forEach(function(g){if(/^\d{4}-\d{2}/.test(g.date))set[g.date.slice(0,7)]=1});
+    var tabsHost=h("div");r.appendChild(tabsHost); /* filled below, once the lessons are counted */
     r.appendChild(monthBar(mk,set,function(v){OBV.month=v;render(true)}));
     var fl=h("div","ob-filters no-print"),seg=h("div","seg");
     [["mine","របស់ខ្ញុំ"],["all","ទាំងអស់"]].forEach(function(x){var b=h("button",OBFILTER===x[0]?"on":"",x[1]);b.type="button";b.addEventListener("click",function(){OBFILTER=x[0];render(true)});seg.appendChild(b)});
@@ -2937,12 +2948,16 @@ function renderObserve(r){
       S.members.slice().sort(memberCmp).forEach(function(m){var o=h("option",null,m.name);o.value=m.id;sl.appendChild(o)});sl.value=OBV[key];
       sl.addEventListener("change",function(){OBV[key]=sl.value;render(true)});fl.appendChild(sl)};
     pick("គ្រូបង្រៀន","teacher","គ្រូបង្រៀនទាំងអស់");pick("អ្នកសង្កេត","observer","អ្នកសង្កេតទាំងអស់");
-    var kf=h("select","f");kf.setAttribute("aria-label","ប្រភេទ");[["","សង្កេត និងថ្នាក់និទស្សន៍"],["observe","សង្កេតការបង្រៀន"],["model","ថ្នាក់និទស្សន៍"]].forEach(function(o){var op=h("option",null,o[1]);op.value=o[0];kf.appendChild(op)});
-    kf.value=OBV.kind;kf.addEventListener("change",function(){OBV.kind=kf.value;render(true)});fl.appendChild(kf);
+
     r.appendChild(fl);
     var list=all.filter(function(g){return (OBFILTER==="all"||obMine(g))&&(mk==="all"||!/^\d{4}-\d{2}/.test(g.date)||g.date.slice(0,7)===mk)
-      &&(!OBV.kind||g.kind===OBV.kind)&&(!OBV.teacher||g.member===OBV.teacher)&&(!OBV.observer||g.forms.some(function(o){return o.observerId===OBV.observer}))});
-    if(!list.length){r.appendChild(emptyBox(OBFILTER==="mine"&&!all.some(obMine)?"អ្នកមិនទាន់មានការសង្កេត (ជាគ្រូបង្រៀន ឬអ្នកសង្កេត) — ចុច «ទាំងអស់» ដើម្បីមើលទាំងអស់":"មិនមានការសង្កេតក្នុង"+mlab+(OBFILTER==="mine"||OBV.teacher||OBV.observer?" តាមតម្រងនេះ":"")));return}
+      &&(!OBV.teacher||g.member===OBV.teacher)&&(!OBV.observer||g.forms.some(function(o){return o.observerId===OBV.observer}))});
+    var nObs=list.filter(function(g){return g.kind!=="model"}).length,nMod=list.length-nObs,kd=OBV.kind==="model"?"model":"observe";
+    var tabs=h("div","ob-tabs no-print");[["observe","សង្កេតការបង្រៀន",nObs],["model","ថ្នាក់និទស្សន៍",nMod]].forEach(function(o){var b=h("button","ob-tab t-"+o[0]+(kd===o[0]?" on":""));b.type="button";
+      b.appendChild(h("span",null,o[1]));b.appendChild(h("em",null,kh(o[2])));b.setAttribute("role","tab");b.setAttribute("aria-selected",kd===o[0]?"true":"false");b.addEventListener("click",function(){OBV.kind=o[0];render(true)});tabs.appendChild(b)});
+    tabsHost.appendChild(tabs);
+    list=list.filter(function(g){return (g.kind==="model"?"model":"observe")===kd});
+    if(!list.length){r.appendChild(emptyBox(OBFILTER==="mine"&&!all.some(obMine)?"អ្នកមិនទាន់មានការសង្កេត (ជាគ្រូបង្រៀន ឬអ្នកសង្កេត) — ចុច «ទាំងអស់» ដើម្បីមើលទាំងអស់":(kd==="model"?"មិនមានថ្នាក់និទស្សន៍ក្នុង":"មិនមានការសង្កេតក្នុង")+mlab+(OBFILTER==="mine"||OBV.teacher||OBV.observer?" តាមតម្រងនេះ":"")));return}
     /* grouped like the plans: month → week (Monday–Sunday) → lesson; one row per lesson, its observers inside */
     list.sort(function(a,b){return (a.date||"9").localeCompare(b.date||"9")||a.id.localeCompare(b.id)});
     var groups=[],gi={};list.forEach(function(g){var k=/^\d{4}-\d{2}-\d{2}$/.test(g.date||"")?g.date.slice(0,7):"none";if(!(k in gi)){gi[k]=groups.length;groups.push({k:k,list:[]})}groups[gi[k]].list.push(g)});
@@ -2960,22 +2975,23 @@ function renderObserve(r){
         if(wn%2===0)tr.classList.add("pl-alt");if(g.date===today)tr.classList.add("pl-today");
         var dc=td("","pl-day");if(w){dc.appendChild(h("b",null,WDAY[new Date(g.date+"T00:00:00").getDay()]));dc.appendChild(h("small",null,fdate(g.date)))}else dc.appendChild(h("small",null,"—"));tr.appendChild(dc);
         var tc=td(mname(g.member),"ob-tc");if(me&&g.member===me)tc.appendChild(badge("badge-open","អ្នក"));tr.appendChild(tc);
-        var lc=td(""),cl=[g.cls,g.lesson].filter(String).join(" · ");lc.appendChild(document.createTextNode(cl||"—"));if(g.kind==="model")lc.appendChild(badge("badge-review","ថ្នាក់និទស្សន៍"));if(g.plan)lc.appendChild(badge("badge-draft","តាមផែនការ"));tr.appendChild(lc);
+        var lc=td(""),cl=[g.cls,g.lesson].filter(String).join(" · ");lc.appendChild(document.createTextNode(cl||"—"));if(g.plan)lc.appendChild(badge("badge-draft","តាមផែនការ"));tr.appendChild(lc);
         var oc=td(""),ch=h("div","ob-chips");g.forms.slice().sort(function(a,b){return String(a.observer).localeCompare(String(b.observer))}).forEach(function(o){ch.appendChild(obChip(o))});oc.appendChild(ch);tr.appendChild(oc);
         var av=obAvg(g);tr.appendChild(td(av==null?"—":kh(av)+" / "+kh(NCRIT*5),"c num"));
         var rp=obRep(g.id),rc=td(""),st=h("div","ob-rs"),isT=!!me&&me===g.member,need=isT&&!(rp&&rp.reflectedAt)&&g.forms.some(function(o){return obScored(o)>0});
         st.appendChild(h("span","ob-pill"+(rp&&rp.reflectedAt?" on":""),(rp&&rp.reflectedAt?"✓ ":"")+"ការឆ្លុះបញ្ចាំងគ្រូ"));
         st.appendChild(h("span","ob-pill"+(rp&&rp.agreedAt?" on":""),(rp&&rp.agreedAt?"✓ ":"")+"ការព្រមព្រៀងរួម"));rc.appendChild(st);
-        rc.appendChild(btn(need?"សរសេរការឆ្លុះបញ្ចាំង":"របាយការណ៍រួម",need?"btn-primary btn-sm":"btn-ghost btn-sm",function(){CMP={session:g.id,rows:null,rep:null};render(true);obLoadSession()}));
+        var rb=h("div","ob-rb");rb.appendChild(btn(need?"សរសេរការឆ្លុះបញ្ចាំង":"របាយការណ៍រួម",need?"btn-primary btn-sm":"btn-ghost btn-sm",function(){CMP={session:g.id,rows:null,rep:null};render(true);obLoadSession()}));
+        if(obCanDelete(g))rb.appendChild(btn("លុបមេរៀន","btn-ghost btn-sm",function(){obDeleteLesson(g)}));rc.appendChild(rb);
         tr.appendChild(rc);rows.push(tr)});
-      var tw2=tblWrap([["សប្តាហ៍"],["ថ្ងៃ"],["គ្រូបង្រៀន"],["ថ្នាក់ · មេរៀន"],["អ្នកសង្កេត"],["ពិន្ទុមធ្យម","c"],["របាយការណ៍រួម"]],rows);tw2.classList.add("pl-tbl","ob-tbl");r.appendChild(tw2)});
+      var tw2=tblWrap([["សប្តាហ៍"],["ថ្ងៃ"],["គ្រូបង្រៀន"],["ថ្នាក់ · មេរៀន"],["អ្នកសង្កេត"],["ពិន្ទុមធ្យម","c"],["របាយការណ៍រួម"]],rows);tw2.classList.add("pl-tbl","ob-tbl","k-"+kd);r.appendChild(tw2)});
     return;
   }
   renderObDoc(r);
 }
 
 /* ---------- New observation: teacher + one or more observers → one form per observer (same session) ---------- */
-var OBSET=null,CMP=null,OBFILTER="mine",OBV={month:"",teacher:"",observer:"",kind:""};
+var OBSET=null,CMP=null,OBFILTER="mine",OBV={month:"",teacher:"",observer:"",kind:"observe"};
 /* ---- lessons (sessions): one lesson = the forms of all its observers ---- */
 function obMonth(){return OBV.month||todayIso().slice(0,7)}
 function obSessions(){var by={},out=[];S.observations.forEach(function(o){var k=sessionOf(o),g=by[k];if(!g){g=by[k]={id:k,forms:[],date:"",member:o.member,cls:"",lesson:"",plan:""};out.push(g)}
@@ -2986,6 +3002,15 @@ function obMine(g){var me=meId();return g.forms.some(function(o){return (!!me&&(
 function obAvg(g){var v=g.forms.filter(function(o){return obScored(o)>0}).map(function(o){return +o.sum||0});return v.length?Math.round(v.reduce(function(a,b){return a+b},0)/v.length*10)/10:null}
 /* lessons waiting for MY reflection: I was observed, at least one observer has scored, and I have not written yet */
 function obPending(){var me=meId();if(!me)return 0;return obSessions().filter(function(g){var rp=obRep(g.id);return g.member===me&&!(rp&&rp.reflectedAt)&&g.forms.some(function(o){return obScored(o)>0})}).length}
+/* delete a whole lesson (every observer's form + the joint report): the person who created it, or an admin */
+function obCanDelete(g){return !ro()&&(ME.isAdmin||g.forms.every(function(o){return o.createdBy===ME.email}))}
+function obDeleteLesson(g){
+  var n=g.forms.length,rp=obRep(g.id),what=(g.kind==="model"?"ថ្នាក់និទស្សន៍":"ការសង្កេត")+" "+(mname(g.member)||"")+(g.date?" · "+fdate(g.date):"");
+  confirmBox("លុប"+what+" ទាំងមូល? ទម្រង់របស់អ្នកសង្កេត "+kh(n)+" នាក់"+(rp?" និងរបាយការណ៍រួម":"")+" នឹងបាត់ ហើយមិនអាចយកមកវិញបានទេ។",function(){
+    if(roStop())return;
+    S.observations=S.observations.filter(function(o){return sessionOf(o)!==g.id});S.obreports=S.obreports.filter(function(x){return x.session!==g.id});
+    if(CMP&&CMP.session===g.id)CMP=null;mut++;render(true);pending++;setStatus("busy","កំពុងលុប…");
+    google.script.run.withSuccessHandler(function(){ok();toast("បានលុប");load(false)}).withFailureHandler(function(e){fail(e);load(true)}).api_deleteObservationSession(g.id)},"លុបទាំងមូល")}
 function obChip(o){var sc=obScored(o),me=meId(),st=sc>=NCRIT?"done":sc?"part":"new",w=h("span","ob-cw"),b=h("button","ob-chip "+st+(me&&o.observerId===me?" mine":""));b.type="button";
   b.appendChild(h("b",null,o.observer||"—"));b.appendChild(h("small",null,kh(sc)+"/"+kh(NCRIT)));
   b.title=(canEditOb(o)?"បើក / បំពេញទម្រង់":"មើលទម្រង់")+(sc?" · ពិន្ទុ "+kh(o.sum||0)+"/"+kh(NCRIT*5):"");b.addEventListener("click",function(){obFetch(o)});w.appendChild(b);
@@ -3057,7 +3082,7 @@ function renderObSetup(r){
     if(roStop())return;go1.disabled=true;setStatus("busy","កំពុងបង្កើត…");
     google.script.run.withSuccessHandler(function(rows){
         rows.forEach(function(o){S.observations.push(Object.assign({scored:"0",sum:"0"},o,{data:undefined}))});
-        setStatus("ok","បានបង្កើតទម្រង់ "+kh(rows.length));OBSET=null;
+        setStatus("ok","បានបង្កើតទម្រង់ "+kh(rows.length));OBV.kind=f.kind==="model"?"model":"observe";OBSET=null;
         var mine=rows.filter(function(o){return o.observerId&&o.observerId===meId()})[0]||rows[0];obOpen(mine);render(true)})
       .withFailureHandler(function(e){go1.disabled=false;var m=(e&&e.message||"").replace(/^Error:\s*/,"");setStatus("",m);toast("បង្កើតមិនបាន: "+m)})
       .api_createObservations({member:f.member,observers:Object.keys(f.observers),guest:f.guest,date:f.date,cls:f.cls,round:f.round,kind:f.kind||"observe",plan:f.plan||""})});
