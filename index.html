@@ -549,6 +549,10 @@ details.tv{margin-top:4px}details.tv>summary{cursor:pointer;font:600 13px var(--
 .pcam svg{width:14px;height:14px}
 .pnode.lv0 .pcam{top:68px;transform:translateX(34px)}
 .pcam:hover,.pcam:focus-visible{background:var(--sf)}
+.ac-photos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ac-ph{position:relative;width:92px;height:92px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:#fff}.ac-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-ph-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(15,42,74,.78);color:#fff;cursor:pointer;line-height:1;padding:0}
+.ac-phn{color:var(--xmu);font-size:12.5px}
 .ann-list{display:grid;gap:8px;font-size:14px}.ann-opt{display:flex;gap:6px;align-items:center;cursor:pointer}
 .ann-tot td{font-weight:700;background:var(--sf)}
 .phform{width:min(360px,92vw);text-align:center}
@@ -2678,9 +2682,42 @@ function achInvolved(a,id){return a.member===id||achPeople(a).indexOf(id)>=0}
 function achOpen(a){
   var known=a&&ACH_CATS.some(function(x){return x[0]===a.category}),ppl={};
   if(a)achPeople(a).forEach(function(i){ppl[i]=1});
-  ACV.form=a?{id:a.id,member:a.member,category:known?a.category:"other",custom:known?"":(a.category||""),title:a.title||"",date:a.date||"",dateTo:a.dateTo||"",people:ppl,body:a.body||"",link:a.link||"",created:a.created,isNew:false}
-    :{id:nid(),member:meId()||(ME.isAdmin&&S.members.length?S.members.slice().sort(memberCmp)[0].id:""),category:ACV.cat||"model",custom:"",title:"",date:todayIso(),dateTo:"",people:{},body:"",link:"",created:String(Date.now()),isNew:true};
-  render(true)}
+  ACV.form=a?{id:a.id,member:a.member,category:known?a.category:"other",custom:known?"":(a.category||""),title:a.title||"",date:a.date||"",dateTo:a.dateTo||"",people:ppl,body:a.body||"",link:a.link||"",created:a.created,isNew:false,photos:[],del:[],loading:false}
+    :{id:nid(),member:meId()||(ME.isAdmin&&S.members.length?S.members.slice().sort(memberCmp)[0].id:""),category:ACV.cat||"model",custom:"",title:"",date:todayIso(),dateTo:"",people:{},body:"",link:"",created:String(Date.now()),isNew:true,photos:[],del:[],loading:false};
+  render(true);if(a&&+a.photoCount>0)achLoadPhotos(a.id)}
+/* ---------- achievement photos (for the annual slides): JPEG data URL ≤ 135,000 chars, stored by api_addAchPhoto, loaded on demand ---------- */
+var ACH_PH_MAX=134000,ACH_PH_N=8;
+function isAchPhoto(v){return typeof v==="string"&&v.length<=135000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(v)}
+function photoPrep(file,cb){
+  if(!file||!/^image\//.test(file.type||"")){cb(null,"សូមជ្រើសឯកសាររូបភាព");return}
+  var url=URL.createObjectURL(file),img=new Image();
+  img.onload=function(){URL.revokeObjectURL(url);var W=img.naturalWidth,H=img.naturalHeight,out=null;
+    [[1024,.8],[1024,.65],[880,.65],[760,.6],[640,.6],[512,.55],[400,.5]].some(function(t){
+      var sc=Math.min(1,t[0]/Math.max(W,H)),w=Math.max(1,Math.round(W*sc)),hh=Math.max(1,Math.round(H*sc)),c=document.createElement("canvas");c.width=w;c.height=hh;
+      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,hh);x.drawImage(img,0,0,w,hh);
+      var d=c.toDataURL("image/jpeg",t[1]);if(d.length<=ACH_PH_MAX){out={data:d,w:w,h:hh};return true}return false});
+    if(out)cb(out);else cb(null,"រូបភាពធំពេក សូមជ្រើសរូបផ្សេង")};
+  img.onerror=function(){URL.revokeObjectURL(url);cb(null,"អានរូបភាពនេះមិនបាន")};
+  img.src=url}
+function achLoadPhotos(id){
+  var F=ACV.form;if(!F||F.id!==id)return;F.loading=true;
+  google.script.run.withSuccessHandler(function(list){var G=ACV.form;if(!G||G.id!==id)return;G.loading=false;
+      G.photos=(list||[]).filter(function(p){return isAchPhoto(p.data)}).map(function(p){return {id:p.id,data:p.data,isNew:false}}).concat(G.photos.filter(function(p){return p.isNew}));render(true)})
+    .withFailureHandler(function(e){var G=ACV.form;if(G&&G.id===id){G.loading=false;render(true)}toast("ផ្ទុករូបភាពមិនបាន"+(e&&e.message?": "+String(e.message).replace(/^Error:\s*/,""):""))}).api_getAchPhotos(id)}
+/* after the achievement row is saved: delete the removed photos, then upload the new ones, one at a time */
+function achPhotoSync(F){
+  var jobs=F.del.map(function(id){return {del:id}}).concat(F.photos.filter(function(p){return p.isNew}).map(function(p){return {add:p.data}}));
+  if(!jobs.length)return;
+  var a=S.achievements.find(function(x){return x.id===F.id}),count=a?+a.photoCount||0:0,done=0;
+  pending++;setStatus("busy","កំពុងរក្សាទុករូបភាព…");
+  function finish(err){pending=Math.max(0,pending-1);if(a)a.photoCount=String(Math.max(0,count));mut++;
+    if(err){setStatus("","រក្សាទុករូបភាពមិនបានគ្រប់");toast("រក្សាទុករូបភាពមិនបាន: "+err)}else{setStatus("ok","បានរក្សាទុកក្នុង Google Sheets");toast("បានរក្សាទុករូបភាព")}
+    if(current()==="achieve")render(true)}
+  (function next(){
+    var j=jobs.shift();if(!j){finish("");return}
+    var run=google.script.run.withSuccessHandler(function(){if(j.del)count--;else count++;done++;next()})
+      .withFailureHandler(function(e){finish((e&&e.message)?String(e.message).replace(/^Error:\s*/,""):"")});
+    if(j.del)run.api_deleteAchPhoto(j.del);else run.api_addAchPhoto(F.id,j.add)})()}
 /* one day → «១០/១២/២០២៦»; several days → «២០/១២/២០២៦ – ២២/១២/២០២៦ (៣ ថ្ងៃ)» */
 function achWhen(a){if(!a.date)return "";if(!a.dateTo||a.dateTo<=a.date)return fdate(a.date);
   var n=Math.round((Date.parse(a.dateTo)-Date.parse(a.date))/86400000)+1;return fdate(a.date)+" – "+fdate(a.dateTo)+" ("+kh(n)+" ថ្ងៃ)"}
@@ -2706,6 +2743,20 @@ function achForm(){
   var bw=h("div","wide");bw.appendChild(h("label","f","សេចក្តីពិពណ៌នា (អ្វីដែលបានធ្វើ លទ្ធផល)"));var ta=h("textarea","f");ta.style.minHeight="110px";ta.placeholder="ឧ. ថ្នាក់ទី ១២ · សិស្ស ៣៨ នាក់ · លទ្ធផល …";bindText(ta,function(){return F.body},function(v){F.body=v});bw.appendChild(ta);g.appendChild(bw);
   var li=inputF("ac_link","https://… (ភស្តុតាង រូបភាព ឯកសារ — មិនចាំបាច់)");var lin=li.querySelector("input");bindText(lin,function(){return F.link},function(v){F.link=v});
   var lw=labeled("តំណភ្ជាប់ភស្តុតាង",li,"ac_link");lw.className="wide";g.appendChild(lw);
+  var phw=h("div","wide");phw.appendChild(h("label","f","រូបភាព (សម្រាប់ដាក់ក្នុងស្លាយរបាយការណ៍ · រហូតដល់ "+kh(ACH_PH_N)+" រូប)"));
+  var gr=h("div","ac-photos");
+  F.photos.forEach(function(p,i){var t=h("div","ac-ph"),im=h("img");im.src=p.data;im.alt="";t.appendChild(im);
+    var x=h("button","ac-ph-x","×");x.type="button";x.setAttribute("aria-label","ដករូបនេះ");
+    x.addEventListener("click",function(){if(!p.isNew&&p.id)F.del.push(p.id);F.photos.splice(i,1);render(true)});t.appendChild(x);gr.appendChild(t)});
+  var fi=h("input");fi.type="file";fi.accept="image/*";fi.multiple=true;fi.hidden=true;
+  fi.addEventListener("change",function(){var files=[].slice.call(fi.files||[]);fi.value="";if(!files.length)return;
+    var room=ACH_PH_N-F.photos.length;if(files.length>room){toast("ដាក់បានអតិបរមា "+kh(ACH_PH_N)+" រូប — ទទួលតែ "+kh(Math.max(room,0))+" រូបដំបូង");files=files.slice(0,Math.max(room,0))}
+    var i=0,bad="";(function nx(){if(i>=files.length){if(bad)toast(bad);render(true);return}
+      photoPrep(files[i++],function(r,err){if(r)F.photos.push({id:"",data:r.data,isNew:true});else if(err)bad=err;nx()})})()});
+  var ab=btn("+ ជ្រើសរូបភាព","btn-ghost btn-sm",function(){fi.click()});ab.disabled=F.photos.length>=ACH_PH_N;
+  gr.appendChild(ab);gr.appendChild(fi);
+  if(F.loading)gr.appendChild(h("span","ac-phn","កំពុងផ្ទុករូប…"));else if(!F.photos.length)gr.appendChild(h("span","ac-phn","មិនទាន់មានរូប"));
+  phw.appendChild(gr);g.appendChild(phw);
   c.appendChild(g);
   var bx=h("div");bx.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
   bx.appendChild(btn("រក្សាទុក","btn-primary",function(){
@@ -2715,7 +2766,7 @@ function achForm(){
     var lk=String(F.link||"").trim();if(lk&&lk.indexOf("https://")!==0){toast("តំណភ្ជាប់ត្រូវចាប់ផ្តើមដោយ https://");lin.focus();return}
     var dTo=F.dateTo||"";if(dTo&&!F.date){toast("សូមជ្រើសថ្ងៃចាប់ផ្តើមជាមុន");return}
     if(dTo&&dTo<F.date){toast("ថ្ងៃបញ្ចប់មុនថ្ងៃចាប់ផ្តើម");return}
-    ACV.form=null;put("achievements",F.id,{member:F.member,category:cat,title:F.title.trim(),date:F.date||"",dateTo:dTo===F.date?"":dTo,people:Object.keys(F.people).join(","),body:(F.body||"").trim(),link:lk,created:F.created,updated:String(Date.now())});toast("បានរក្សាទុក")}));
+    ACV.form=null;put("achievements",F.id,{member:F.member,category:cat,title:F.title.trim(),date:F.date||"",dateTo:dTo===F.date?"":dTo,people:Object.keys(F.people).join(","),body:(F.body||"").trim(),link:lk,photoCount:(S.achievements.find(function(x){return x.id===F.id})||{}).photoCount||"0",created:F.created,updated:String(Date.now())},{ok:function(){achPhotoSync(F)}});toast("បានរក្សាទុក")}));
   bx.appendChild(btn("បោះបង់","btn-ghost",function(){ACV.form=null;render(true)}));c.appendChild(bx);return c}
 function renderAchieve(r){
   var all=S.achievements;
@@ -2749,6 +2800,7 @@ function renderAchieve(r){
     if(a.date)top.appendChild(h("span","ac-when",achWhen(a)));c.appendChild(top);
     var ppl=achPeople(a).map(mname).filter(String);c.appendChild(h("div","ac-who","ដោយ "+mname(a.member)+(ppl.length?" · រួមជាមួយ "+ppl.join(", "):"")));
     if(a.body)c.appendChild(h("div","ac-body",a.body));
+    if(+a.photoCount>0)c.appendChild(h("div","ac-who","រូបភាព "+kh(a.photoCount)+" សន្លឹក (សម្រាប់ស្លាយរបាយការណ៍)"));
     if(a.link&&a.link.indexOf("https://")===0){var lk=h("a","ac-link","ភស្តុតាង ↗");lk.href=a.link;lk.target="_blank";lk.rel="noopener noreferrer";c.appendChild(lk)}
     if(canEdit(a)){var bx=h("div","ab-act no-print");bx.appendChild(btn("កែ","btn-ghost btn-sm",function(){achOpen(a)}));
       bx.appendChild(btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបស្នាដៃ «"+a.title+"»?",function(){del("achievements",a.id)},"លុប")}));c.appendChild(bx)}
@@ -3810,7 +3862,7 @@ function annModel(){
   var byCat=ACH_CATS.map(function(c){return {c:c,list:ach.filter(function(a){return achKey(a)===c[0]})}}).filter(function(x){return x.list.length});
   var chl=S.challenges.slice().sort(function(a,b){var da=a.status==="done",db=b.status==="done";if(da!==db)return da?1:-1;return String(a.date||"").localeCompare(String(b.date||""))});
   var perMember=ms.map(function(m){return {m:m,n:ach.filter(function(a){return achInvolved(a,m.id)}).length}});
-  return {rows:rows,tot:tot,meetings:S.meetings.length,ach:ach,byCat:byCat,chl:chl,perMember:perMember};
+  return {rows:rows,tot:tot,meetings:S.meetings.length,ach:ach,byCat:byCat,chl:chl,perMember:perMember,photos:{}};
 }
 function annActText(M){return ANN.act===null?(M.meetings?"ប្រជុំបច្ចេកទេសទៀងទាត់ (សរុប "+kh(M.meetings)+" ដង)":""):ANN.act}
 function annChunk(a,n){var o=[];for(var i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o}
@@ -3832,6 +3884,12 @@ function annBuild(P,M){
       var data=[heads.map(function(t){return cell(t,{align:"center",fill:{color:HEAD}})})];
       part.forEach(function(r){data.push(r.map(function(t,j){var o=(opt.align&&opt.align[j])?{align:opt.align[j]}:{};if(r.total)Object.assign(o,{bold:true,color:RED,fill:{color:HEAD},align:j?"center":"center"});return cell(t,o)}))});
       s.addTable(data,{x:0.6,y:1.5,w:12.1,colW:colW,autoPage:false})})}
+  /* a photo slide: up to 8 pictures in a grid, each scaled to fit its cell (aspect kept) */
+  function collage(title,list){
+    var k=list.length,g=k<=1?[1,1]:k===2?[2,1]:k===3?[3,1]:k===4?[2,2]:k<=6?[3,2]:[4,2],gap=0.15,AX=0.5,AY=1.55,AW=12.3,AH=5.3;
+    var cw=(AW-(g[0]-1)*gap)/g[0],ch=(AH-(g[1]-1)*gap)/g[1],s=num(P.addSlide());head(s,title,INK,true);
+    list.forEach(function(p,i){var c=i%g[0],r=Math.floor(i/g[0]),sc=Math.min(cw/p.w,ch/p.h),iw=p.w*sc,ih=p.h*sc;
+      s.addImage({data:p.data,x:AX+c*(cw+gap)+(cw-iw)/2,y:AY+r*(ch+gap)+(ch-ih)/2,w:iw,h:ih})})}
   /* 1 · title */
   var s1=num(P.addSlide());s1.background={color:NAVY};
   s1.addImage({data:NGS_LOGO,x:0.5,y:0.35,w:1.6,h:1.6});
@@ -3858,7 +3916,8 @@ function annBuild(P,M){
     M.byCat.forEach(function(g){var lab=g.c[0]==="other"?"ផ្សេងៗ":g.c[1];
       table("ស្នាដៃលេចធ្លោក្នុងក្រុម ("+lab+")",INK,["ល.រ","ស្នាដៃ","ម្ចាស់","កាលបរិច្ឆេទ"],
         g.list.map(function(a,i){var nm=(achKey(a)==="other"&&a.category&&a.category!=="other"?"["+a.category+"] ":"")+a.title;return [kh(i+1),nm,mname(a.member)+(achPeople(a).length?" + "+achPeople(a).map(mname).join(", "):""),achWhen(a)]}),
-        [0.9,5.6,3.4,2.2],{per:6,fs:16,small:true,align:["center","left","left","center"]})})}
+        [0.9,5.6,3.4,2.2],{per:6,fs:16,small:true,align:["center","left","left","center"]});
+      g.list.forEach(function(a){var ph=M.photos[a.id];if(ph&&ph.length)collage("កម្រងរូបភាព ("+a.title+")",ph.slice(0,ACH_PH_N))})})}
   /* 6 · challenges */
   if(useCh)table("២. បញ្ហាប្រឈម និងដំណោះស្រាយ",RED,["បញ្ហាប្រឈម","ដំណោះស្រាយ","ស្ថានភាព"],
     M.chl.map(function(a){return [a.title,a.solution||"—",chSt(a.status).slice(1,2)[0]]}),[5.0,5.0,2.1],{per:6,fs:17,align:["left","left","center"]});
@@ -3870,14 +3929,25 @@ function annBuild(P,M){
   s9.addText("សូមអរគុណ",{x:0.5,y:3.7,w:12.3,h:2.0,align:"center",valign:"middle",fontFace:FT,fontSize:72,bold:true,color:"7030A0"});
   return P;
 }
+/* the photos are not in api_getAll: fetch them (one achievement at a time) and measure them for the layout */
+function annFetchPhotos(M){
+  var list=ANN.ach?M.ach.filter(function(a){return +a.photoCount>0}):[],i=0;M.photoFail=0;
+  return new Promise(function(done){(function nx(){
+    if(i>=list.length){done();return}
+    var a=list[i++];
+    google.script.run.withSuccessHandler(function(rows){
+        var ok=(rows||[]).filter(function(p){return isAchPhoto(p.data)}),k=0,out=[];
+        (function meas(){if(k>=ok.length){M.photos[a.id]=out;nx();return}var p=ok[k++],im=new Image();
+          im.onload=function(){out.push({data:p.data,w:im.naturalWidth||4,h:im.naturalHeight||3});meas()};im.onerror=function(){meas()};im.src=p.data})()})
+      .withFailureHandler(function(){M.photoFail++;nx()}).api_getAchPhotos(a.id)})()})}
 function annExport(){
-  if(ANN.busy)return;ANN.busy=true;render(true);
-  loadScript(PPTX_URL,PPTX_SRI).then(function(){
+  if(ANN.busy)return;ANN.busy=true;render(true);var M=annModel();
+  annFetchPhotos(M).then(function(){return loadScript(PPTX_URL,PPTX_SRI)}).then(function(){
     if(!window.PptxGenJS)throw new Error("pptxgenjs");
-    var P=annBuild(new window.PptxGenJS(),annModel());
+    var P=annBuild(new window.PptxGenJS(),M);
     return P.write({outputType:"blob"})}).then(function(blob){
     var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="TWG-Biology-Annual-Report-"+(YR.viewing||"year")+".pptx";
-    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);toast("បានបង្កើតឯកសារ PowerPoint")
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);toast(M.photoFail?"បានបង្កើតឯកសារ PowerPoint — ទាញរូបភាពមិនបាន "+kh(M.photoFail)+" ស្នាដៃ":"បានបង្កើតឯកសារ PowerPoint")
   }).catch(function(e){toast("បង្កើតមិនបាន — សូមពិនិត្យអ៊ីនធឺណិត ("+((e&&e.message)||"")+")")}).then(function(){ANN.busy=false;if(current()==="annual")render(true)});
 }
 function renderAnnual(r){
@@ -3892,7 +3962,7 @@ function renderAnnual(r){
   c1.appendChild(f);
   var c2=dcard("ស្លាយដែលនឹងមាន","បង្កើតពីទិន្នន័យក្នុង Hub ដោយស្វ័យប្រវត្តិ"),ul=h("div","ann-list");
   [["១. លទ្ធផលសម្រេចបាន (តារាងតាមគ្រូ)",true],["កិច្ចការទូទៅ ("+kh(M.meetings)+" ប្រជុំ)",true]].forEach(function(x){ul.appendChild(h("div",null,"✓ "+x[0]))});
-  var lb1=h("label","ann-opt"),k1=h("input");k1.type="checkbox";k1.checked=ANN.ach;k1.addEventListener("change",function(){ANN.ach=k1.checked});lb1.appendChild(k1);lb1.appendChild(document.createTextNode(" ស្នាដៃក្រុម — "+kh(M.ach.length)+" ស្នាដៃ ក្នុង "+kh(M.byCat.length)+" ប្រភេទ"));ul.appendChild(lb1);
+  var lb1=h("label","ann-opt"),k1=h("input");k1.type="checkbox";k1.checked=ANN.ach;k1.addEventListener("change",function(){ANN.ach=k1.checked});lb1.appendChild(k1);lb1.appendChild(document.createTextNode(" ស្នាដៃក្រុម — "+kh(M.ach.length)+" ស្នាដៃ ក្នុង "+kh(M.byCat.length)+" ប្រភេទ · រូបភាព "+kh(M.ach.reduce(function(n,a){return n+(+a.photoCount||0)},0))+" សន្លឹក"));ul.appendChild(lb1);
   var lb2=h("label","ann-opt"),k2=h("input");k2.type="checkbox";k2.checked=ANN.chl;k2.addEventListener("change",function(){ANN.chl=k2.checked});lb2.appendChild(k2);lb2.appendChild(document.createTextNode(" ២. បញ្ហាប្រឈម និងដំណោះស្រាយ — "+kh(M.chl.length)+" បញ្ហា"));ul.appendChild(lb2);
   ul.appendChild(h("div",null,"✓ ៣. សំណូមពរ · ៤. ផែនការបន្ត (តាមអត្ថបទខាងក្រោម)"));c2.appendChild(ul);
   g.appendChild(c1);g.appendChild(c2);r.appendChild(g);
