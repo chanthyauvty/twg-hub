@@ -2676,9 +2676,12 @@ function achInvolved(a,id){return a.member===id||achPeople(a).indexOf(id)>=0}
 function achOpen(a){
   var known=a&&ACH_CATS.some(function(x){return x[0]===a.category}),ppl={};
   if(a)achPeople(a).forEach(function(i){ppl[i]=1});
-  ACV.form=a?{id:a.id,member:a.member,category:known?a.category:"other",custom:known?"":(a.category||""),title:a.title||"",date:a.date||"",people:ppl,body:a.body||"",link:a.link||"",created:a.created,isNew:false}
-    :{id:nid(),member:meId()||(ME.isAdmin&&S.members.length?S.members.slice().sort(memberCmp)[0].id:""),category:ACV.cat||"model",custom:"",title:"",date:todayIso(),people:{},body:"",link:"",created:String(Date.now()),isNew:true};
+  ACV.form=a?{id:a.id,member:a.member,category:known?a.category:"other",custom:known?"":(a.category||""),title:a.title||"",date:a.date||"",dateTo:a.dateTo||"",people:ppl,body:a.body||"",link:a.link||"",created:a.created,isNew:false}
+    :{id:nid(),member:meId()||(ME.isAdmin&&S.members.length?S.members.slice().sort(memberCmp)[0].id:""),category:ACV.cat||"model",custom:"",title:"",date:todayIso(),dateTo:"",people:{},body:"",link:"",created:String(Date.now()),isNew:true};
   render(true)}
+/* one day → «១០/១២/២០២៦»; several days → «២០/១២/២០២៦ – ២២/១២/២០២៦ (៣ ថ្ងៃ)» */
+function achWhen(a){if(!a.date)return "";if(!a.dateTo||a.dateTo<=a.date)return fdate(a.date);
+  var n=Math.round((Date.parse(a.dateTo)-Date.parse(a.date))/86400000)+1;return fdate(a.date)+" – "+fdate(a.dateTo)+" ("+kh(n)+" ថ្ងៃ)"}
 function achForm(){
   var F=ACV.form,c=h("div","card ac-form no-print");c.appendChild(h("h4",null,F.isNew?"បន្ថែមស្នាដៃក្រុម":"កែស្នាដៃ"));
   if(!ME.isAdmin&&!meId()){c.appendChild(h("p","tt-err","គណនីរបស់អ្នកមិនទាន់ភ្ជាប់ជាមួយសមាជិក — សូមឱ្យអ្នកគ្រប់គ្រងបញ្ចូលអ៊ីមែលរបស់អ្នក។"));c.appendChild(btn("បិទ","btn-ghost",function(){ACV.form=null;render(true)}));return c}
@@ -2690,7 +2693,8 @@ function achForm(){
   cs.addEventListener("change",function(){F.category=cs.value;cl.hidden=F.category!=="other";if(!cl.hidden)cin.focus()});
   var ti=inputF("ac_title","ឧ. ថ្នាក់និទស្សន៍មេរៀន «ការបន្សំហ្សែន»");var tin=ti.querySelector("input");tin.maxLength=160;bindText(tin,function(){return F.title},function(v){F.title=v});
   var tw=labeled("ចំណងជើងស្នាដៃ (ចាំបាច់)",ti,"ac_title");tw.className="wide";g.appendChild(tw);
-  var di=inputF("ac_date","","date");bindText(di.querySelector("input"),function(){return F.date},function(v){F.date=v});g.appendChild(labeled("កាលបរិច្ឆេទ",di,"ac_date"));
+  var di=inputF("ac_date","","date");bindText(di.querySelector("input"),function(){return F.date},function(v){F.date=v});g.appendChild(labeled("កាលបរិច្ឆេទ (ថ្ងៃចាប់ផ្តើម)",di,"ac_date"));
+  var d2=inputF("ac_date2","","date");bindText(d2.querySelector("input"),function(){return F.dateTo},function(v){F.dateTo=v});g.appendChild(labeled("ដល់ថ្ងៃ (បើកម្មវិធីមានច្រើនថ្ងៃ)",d2,"ac_date2"));
   var ms=selectF("ac_mem",S.members.slice().sort(memberCmp).map(function(m){return [m.id,m.name]}));ms.value=F.member;ms.disabled=!ME.isAdmin;
   ms.addEventListener("change",function(){F.member=ms.value;delete F.people[F.member];render(true)});g.appendChild(labeled("ម្ចាស់ស្នាដៃ",ms,"ac_mem"));
   var pw=h("div","wide");pw.appendChild(h("label","f","អ្នករួមចំណែក (ជ្រើសបានច្រើននាក់)"));var pl=h("div","ac-people");
@@ -2707,7 +2711,9 @@ function achForm(){
     if(String(F.title||"").trim().length<2){toast("សូមបញ្ចូលចំណងជើងស្នាដៃ");tin.focus();return}
     var cat=F.category==="other"?(String(F.custom||"").trim()||"other"):F.category;
     var lk=String(F.link||"").trim();if(lk&&lk.indexOf("https://")!==0){toast("តំណភ្ជាប់ត្រូវចាប់ផ្តើមដោយ https://");lin.focus();return}
-    ACV.form=null;put("achievements",F.id,{member:F.member,category:cat,title:F.title.trim(),date:F.date||"",people:Object.keys(F.people).join(","),body:(F.body||"").trim(),link:lk,created:F.created,updated:String(Date.now())});toast("បានរក្សាទុក")}));
+    var dTo=F.dateTo||"";if(dTo&&!F.date){toast("សូមជ្រើសថ្ងៃចាប់ផ្តើមជាមុន");return}
+    if(dTo&&dTo<F.date){toast("ថ្ងៃបញ្ចប់មុនថ្ងៃចាប់ផ្តើម");return}
+    ACV.form=null;put("achievements",F.id,{member:F.member,category:cat,title:F.title.trim(),date:F.date||"",dateTo:dTo===F.date?"":dTo,people:Object.keys(F.people).join(","),body:(F.body||"").trim(),link:lk,created:F.created,updated:String(Date.now())});toast("បានរក្សាទុក")}));
   bx.appendChild(btn("បោះបង់","btn-ghost",function(){ACV.form=null;render(true)}));c.appendChild(bx);return c}
 function renderAchieve(r){
   var all=S.achievements;
@@ -2738,7 +2744,7 @@ function renderAchieve(r){
       mh.appendChild(h("b",null,gk==="none"?"គ្មានកាលបរិច្ឆេទ":absMonthLabel(gk)));mh.appendChild(h("span",null,kh(n)+" ស្នាដៃ"));r.appendChild(mh)}
     var cat=achCat(a.category),c=h("div","card ac-card");c.style.setProperty("--ab",cat[2]);
     var top=h("div","ac-top"),bd=h("span","ac-badge t-"+achKey(a),achKey(a)==="other"&&a.category&&a.category!=="other"?a.category:(achKey(a)==="other"?"ផ្សេងៗ":cat[1]));top.appendChild(bd);top.appendChild(h("b",null,a.title));
-    if(a.date)top.appendChild(h("span","ac-when",fdate(a.date)));c.appendChild(top);
+    if(a.date)top.appendChild(h("span","ac-when",achWhen(a)));c.appendChild(top);
     var ppl=achPeople(a).map(mname).filter(String);c.appendChild(h("div","ac-who","ដោយ "+mname(a.member)+(ppl.length?" · រួមជាមួយ "+ppl.join(", "):"")));
     if(a.body)c.appendChild(h("div","ac-body",a.body));
     if(a.link&&a.link.indexOf("https://")===0){var lk=h("a","ac-link","ភស្តុតាង ↗");lk.href=a.link;lk.target="_blank";lk.rel="noopener noreferrer";c.appendChild(lk)}
