@@ -549,6 +549,8 @@ details.tv{margin-top:4px}details.tv>summary{cursor:pointer;font:600 13px var(--
 .pcam svg{width:14px;height:14px}
 .pnode.lv0 .pcam{top:68px;transform:translateX(34px)}
 .pcam:hover,.pcam:focus-visible{background:var(--sf)}
+.ann-list{display:grid;gap:8px;font-size:14px}.ann-opt{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ann-tot td{font-weight:700;background:var(--sf)}
 .phform{width:min(360px,92vw);text-align:center}
 .phform h3{font:700 16px/1.5 var(--font-d);margin:0 0 10px}
 .phprev{width:160px;height:160px;border-radius:50%;margin:0 auto 12px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--n-500)}
@@ -1309,7 +1311,7 @@ var CRIT=[
   [33,"បានសម្តែងអាកប្បកិរិយាពេញចិត្តក្នុងម៉ោងសិក្សាកម្រិតណា ?"]]}
 ];
 var NCRIT=CRIT.reduce(function(a,s){return a+s.q.length},0);
-var NAV=[["ក្រុមបច្ចេកទេស"],["home","ទំព័រដើម","home"],["members","សមាជិក","users"],["teamplan","ផែនការក្រុម","spark"],["lessons","កិច្ចតែងការ","lesson"],["meetings","ប្រជុំ","meet"],["observe","ការសង្កេត","eye"],["timetable","កាលវិភាគ","plan"],["absence","អវត្តមាន · ច្បាប់","clock"],["achieve","ស្នាដៃក្រុម","trophy"],["challenge","បញ្ហាប្រឈម","alert"],["វាយតម្លៃ"],["exams","ប្រឡងអនឡាញ","exam"],["pisa","PISA CBA","pisa"],["ការគ្រប់គ្រង","admin"],["admin","ការគ្រប់គ្រង","gear","admin"]];
+var NAV=[["ក្រុមបច្ចេកទេស"],["home","ទំព័រដើម","home"],["members","សមាជិក","users"],["teamplan","ផែនការក្រុម","spark"],["lessons","កិច្ចតែងការ","lesson"],["meetings","ប្រជុំ","meet"],["observe","ការសង្កេត","eye"],["timetable","កាលវិភាគ","plan"],["absence","អវត្តមាន · ច្បាប់","clock"],["achieve","ស្នាដៃក្រុម","trophy"],["challenge","បញ្ហាប្រឈម","alert"],["វាយតម្លៃ"],["exams","ប្រឡងអនឡាញ","exam"],["pisa","PISA CBA","pisa"],["ការគ្រប់គ្រង","admin"],["annual","របាយការណ៍ប្រចាំឆ្នាំ","lesson","admin"],["admin","ការគ្រប់គ្រង","gear","admin"]];
 var COLS=["members","plans","lessons","meetings","observations","teamplans","lessoncounts","timetables","absences","achievements","challenges","holidays"];
 var S={members:[],plans:[],lessons:[],meetings:[],observations:[],teamplans:[],lessoncounts:[],timetables:[],absences:[],achievements:[],challenges:[],holidays:[]};
 var GENDERS=[["","—"],["ប្រុស","ប្រុស"],["ស្រី","ស្រី"]];
@@ -2455,7 +2457,7 @@ function ttTeamGrid(){
   var box=h("div");box.appendChild(w);box.appendChild(note);return box;
 }
 /* --- import from the aSc PDF (one teacher per page) --- */
-function loadScript(src){return new Promise(function(ok,no){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=function(){no(new Error("load "+src))};document.head.appendChild(s)})}
+function loadScript(src,sri){return new Promise(function(ok,no){var s=document.createElement("script");s.src=src;if(sri){s.integrity=sri;s.crossOrigin="anonymous"}s.onload=ok;s.onerror=function(){no(new Error("load "+src))};document.head.appendChild(s)})}
 var PDFJS_V="3.11.174";
 function pdfjsReady(){
   if(window.pdfjsLib&&window.pdfjsLib.__ready)return Promise.resolve(window.pdfjsLib);
@@ -3779,6 +3781,134 @@ function loadAdmin(){if(ADM.busy)return;ADM.busy=true;
   google.script.run.withSuccessHandler(function(d){ADM.busy=false;ADM.d=d;ADM.err="";if(current()==="admin")render(!formBusy())}) /* the page is waiting for this: show it now unless someone is typing */
     .withFailureHandler(function(e){ADM.busy=false;ADM.err=(e&&e.message||"").replace(/^Error:\s*/,"");if(current()==="admin")render(false)}).api_adminInfo()}
 function admCard(title,sub){var c=h("div","dcard");c.appendChild(h("h4",null,title));if(sub)c.appendChild(h("div","sub",sub));return c}
+/* ---------- Annual summary report → PowerPoint (built in the browser with pptxgenjs; nothing is sent anywhere) ---------- */
+var PPTX_URL="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",PPTX_SRI="sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ";
+var ANN={year:"",subject:"ជីវវិទ្យា",date:"",act:null,req:"",plan:"",ach:true,chl:true,busy:false};
+function annStoreKey(){return "hub_annual_"+(YR.viewing||"")}
+function annInit(){
+  if(ANN.year===YR.viewing)return;
+  ANN.year=YR.viewing;ANN.subject="ជីវវិទ្យា";ANN.date=todayIso();ANN.act=null;ANN.req="";ANN.plan="";ANN.ach=true;ANN.chl=true;
+  try{var o=JSON.parse(localStorage.getItem(annStoreKey())||"null");if(o){["subject","act","req","plan"].forEach(function(k){if(typeof o[k]==="string"||(k==="act"&&o[k]===null))ANN[k]=o[k]})}}catch(e){}
+}
+function annSave(){try{localStorage.setItem(annStoreKey(),JSON.stringify({subject:ANN.subject,act:ANN.act,req:ANN.req,plan:ANN.plan}))}catch(e){}}
+function annDateKh(iso){var p=String(iso||"").split("-");return p.length===3?kh(+p[2])+" "+KHM[+p[1]-1]+" "+kh(p[0]):""}
+function annYearKh(){return kh(String(YR.viewing||"").replace("-"," - "))}
+function annLines(t){return String(t||"").split(/\r?\n/).map(function(x){return x.replace(/^\s*[-•·*]\s*/,"").trim()}).filter(String)}
+/* everything the slides show that comes from Hub data */
+function annModel(){
+  var ms=S.members.slice().sort(memberCmp),ses=obSessions(),lead={};
+  ms.forEach(function(m){if(roleLevel(m.role)<=1)lead[m.id]=1});
+  var rows=ms.map(function(m){
+    var r={m:m,lessons:lcSum(function(x){return x.member===m.id}),taught:0,seen:0,byLead:0};
+    ses.forEach(function(g){
+      var scored=g.forms.filter(function(o){return obScored(o)>0});if(!scored.length)return;
+      if(g.kind==="model"){if(g.member===m.id)r.taught++;if(g.member!==m.id&&scored.some(function(o){return o.observerId===m.id}))r.seen++}
+      else if(g.member===m.id&&scored.some(function(o){return lead[o.observerId]&&o.observerId!==m.id}))r.byLead++});
+    return r});
+  var tot={lessons:0,taught:0,seen:0,byLead:0};rows.forEach(function(r){Object.keys(tot).forEach(function(k){tot[k]+=r[k]})});
+  var ach=S.achievements.slice().sort(function(a,b){return String(a.date||"").localeCompare(String(b.date||""))});
+  var byCat=ACH_CATS.map(function(c){return {c:c,list:ach.filter(function(a){return achKey(a)===c[0]})}}).filter(function(x){return x.list.length});
+  var chl=S.challenges.slice().sort(function(a,b){var da=a.status==="done",db=b.status==="done";if(da!==db)return da?1:-1;return String(a.date||"").localeCompare(String(b.date||""))});
+  var perMember=ms.map(function(m){return {m:m,n:ach.filter(function(a){return achInvolved(a,m.id)}).length}});
+  return {rows:rows,tot:tot,meetings:S.meetings.length,ach:ach,byCat:byCat,chl:chl,perMember:perMember};
+}
+function annActText(M){return ANN.act===null?(M.meetings?"ប្រជុំបច្ចេកទេសទៀងទាត់ (សរុប "+kh(M.meetings)+" ដង)":""):ANN.act}
+function annChunk(a,n){var o=[];for(var i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o}
+/* Build the deck. P = a new PptxGenJS(). Fonts are named, not embedded: the PC that opens the file needs Khmer OS Muol Light / Siemreap (as for the school's other documents). */
+function annBuild(P,M){
+  var FT="Khmer OS Muol Light",FB="Khmer OS Siemreap",NAVY="003876",INK="1F3864",RED="C00000",GOLD="FFD700",HEAD="DCE6F1",LINE="000000";
+  P.layout="LAYOUT_WIDE";P.title="របាយការណ៍បូកសរុបប្រចាំឆ្នាំសិក្សា "+YR.viewing;P.subject=ANN.subject;P.company="វិទ្យាល័យព្រះស៊ីសុវត្ថិ";
+  var sub=String(ANN.subject||"").trim()||"ជីវវិទ្យា",useCh=ANN.chl&&M.chl.length,useAch=ANN.ach&&M.ach.length;
+  var act=annLines(annActText(M)),req=annLines(ANN.req),plan=annLines(ANN.plan);
+  var n=0;function num(s){n++;s.slideNumber={x:12.6,y:7.05,fontFace:FB,fontSize:11,color:"808080"};return s}
+  function head(s,txt,color,small){s.addText(txt,{x:0.5,y:0.3,w:12.3,h:1.0,align:"center",valign:"middle",fontFace:FT,fontSize:small?26:32,bold:true,color:color||INK,fit:"shrink"})}
+  function bullets(title,lines,color){
+    annChunk(lines,6).forEach(function(part,i,all){var s=num(P.addSlide());head(s,title+(all.length>1?" ("+kh(i+1)+"/"+kh(all.length)+")":""),color||INK);
+      s.addText(part.map(function(l){return {text:l,options:{bullet:true,breakLine:true}}}),{x:0.8,y:1.6,w:11.8,h:5.2,valign:"top",fontFace:FT,fontSize:26,bold:true,color:INK,paraSpaceAfter:12,fit:"shrink"})})}
+  function table(title,color,heads,rows,colW,opt){
+    opt=opt||{};var per=opt.per||8;
+    annChunk(rows,per).forEach(function(part,i,all){var s=num(P.addSlide());head(s,title+(all.length>1?" ("+kh(i+1)+"/"+kh(all.length)+")":""),color,opt.small);
+      var bd={type:"solid",pt:1,color:LINE},cell=function(t,o){return {text:String(t),options:Object.assign({fontFace:FB,fontSize:opt.fs||18,color:"000000",border:[bd,bd,bd,bd],valign:"middle",margin:[0.04,0.08,0.04,0.08]},o||{})}};
+      var data=[heads.map(function(t){return cell(t,{align:"center",fill:{color:HEAD}})})];
+      part.forEach(function(r){data.push(r.map(function(t,j){var o=(opt.align&&opt.align[j])?{align:opt.align[j]}:{};if(r.total)Object.assign(o,{bold:true,color:RED,fill:{color:HEAD},align:j?"center":"center"});return cell(t,o)}))});
+      s.addTable(data,{x:0.6,y:1.5,w:12.1,colW:colW,autoPage:false})})}
+  /* 1 · title */
+  var s1=num(P.addSlide());s1.background={color:NAVY};
+  s1.addImage({data:NGS_LOGO,x:0.5,y:0.35,w:1.6,h:1.6});
+  s1.addText("វិទ្យាល័យព្រះស៊ីសុវត្ថិ",{x:2.3,y:0.5,w:10.6,h:1.2,fontFace:FT,fontSize:44,bold:true,color:"FFFFFF",valign:"middle"});
+  s1.addText("សាលារៀនជំនាន់ថ្មី (New Generation School)",{x:0.5,y:2.2,w:12.3,h:0.8,align:"center",fontFace:FB,fontSize:30,color:GOLD});
+  s1.addShape(P.ShapeType.line,{x:5.2,y:3.15,w:3,h:0,line:{color:GOLD,width:3}});
+  s1.addText("របាយការណ៍បូកសរុបប្រចាំឆ្នាំសិក្សា "+annYearKh(),{x:0.4,y:3.3,w:12.5,h:1.6,align:"center",valign:"middle",fontFace:FT,fontSize:30,bold:true,italic:true,color:"FFFFFF",fit:"shrink"});
+  s1.addText([{text:"មុខវិជ្ជា៖ ",options:{color:"FFFFFF"}},{text:sub,options:{color:"FFFF00"}}],{x:0.4,y:5.0,w:12.5,h:0.9,align:"center",valign:"middle",fontFace:FT,fontSize:30,bold:true,italic:true});
+  s1.addText(annDateKh(ANN.date),{x:0.4,y:6.35,w:12.5,h:0.6,align:"center",fontFace:FB,fontSize:20,color:"FFFFFF"});
+  /* 2 · agenda */
+  var ag=["លទ្ធផលសម្រេចបាន"];if(useCh)ag.push("បញ្ហាប្រឈម និងដំណោះស្រាយ");if(req.length)ag.push("សំណូមពរ");if(plan.length)ag.push("ផែនការបន្ត");
+  var s2=num(P.addSlide());head(s2,"មតិកា",INK);
+  s2.addText(ag.map(function(t,i){return {text:kh(i+1)+". "+t,options:{breakLine:true}}}),{x:1.0,y:1.8,w:11.3,h:4.6,valign:"top",fontFace:FT,fontSize:34,bold:true,italic:true,color:"000000",paraSpaceAfter:14});
+  /* 3 · results */
+  table("១. លទ្ធផលសម្រេចបាន",RED,["ឈ្មោះគ្រូ","ចំនួនកិច្ចតែងការបង្រៀន","ចំនួនធ្វើថ្នាក់និទស្សន៍","ចំនួនសង្កេតថ្នាក់និទស្សន៍","ចំនួនសង្កេត/ប្រឹក្សាដោយប្រធាន/អនុប្រធានក្រុមបច្ចេកទេស"],
+    M.rows.map(function(r){return [r.m.name,kh(r.lessons),kh(r.taught),kh(r.seen),kh(r.byLead)]}).concat([Object.assign(["សរុប",kh(M.tot.lessons),kh(M.tot.taught),kh(M.tot.seen),kh(M.tot.byLead)],{total:true})]),
+    [3.1,2.2,2.2,2.2,2.4],{per:9,fs:16,align:["left"]});
+  /* 4 · general activities */
+  if(act.length)bullets("ស្នាដៃលេចធ្លោក្នុងក្រុម (កិច្ចការទូទៅ)",act,INK);
+  /* 5 · achievements */
+  if(useAch){
+    table("ស្នាដៃលេចធ្លោក្នុងក្រុម (សរុប)",INK,["ឈ្មោះគ្រូ","ចំនួនស្នាដៃ (ជាម្ចាស់ ឬអ្នករួមចំណែក)"],
+      M.perMember.map(function(x){return [x.m.name,kh(x.n)]}).concat([Object.assign(["ស្នាដៃទាំងអស់ក្នុងក្រុម",kh(M.ach.length)],{total:true})]),[7.1,5.0],{per:9,small:true,align:["left"]});
+    M.byCat.forEach(function(g){var lab=g.c[0]==="other"?"ផ្សេងៗ":g.c[1];
+      table("ស្នាដៃលេចធ្លោក្នុងក្រុម ("+lab+")",INK,["ល.រ","ស្នាដៃ","ម្ចាស់","កាលបរិច្ឆេទ"],
+        g.list.map(function(a,i){var nm=(achKey(a)==="other"&&a.category&&a.category!=="other"?"["+a.category+"] ":"")+a.title;return [kh(i+1),nm,mname(a.member)+(achPeople(a).length?" + "+achPeople(a).map(mname).join(", "):""),achWhen(a)]}),
+        [0.9,5.6,3.4,2.2],{per:6,fs:16,small:true,align:["center","left","left","center"]})})}
+  /* 6 · challenges */
+  if(useCh)table("២. បញ្ហាប្រឈម និងដំណោះស្រាយ",RED,["បញ្ហាប្រឈម","ដំណោះស្រាយ","ស្ថានភាព"],
+    M.chl.map(function(a){return [a.title,a.solution||"—",chSt(a.status).slice(1,2)[0]]}),[5.0,5.0,2.1],{per:6,fs:17,align:["left","left","center"]});
+  /* 7–8 · requests, next plan */
+  if(req.length)bullets("៣. សំណូមពរ",req,RED);
+  if(plan.length)bullets("៤. ផែនការបន្ត",plan,RED);
+  /* 9 · thanks */
+  var s9=num(P.addSlide());s9.addImage({data:NGS_LOGO,x:5.4,y:0.7,w:2.5,h:2.5});
+  s9.addText("សូមអរគុណ",{x:0.5,y:3.7,w:12.3,h:2.0,align:"center",valign:"middle",fontFace:FT,fontSize:72,bold:true,color:"7030A0"});
+  return P;
+}
+function annExport(){
+  if(ANN.busy)return;ANN.busy=true;render(true);
+  loadScript(PPTX_URL,PPTX_SRI).then(function(){
+    if(!window.PptxGenJS)throw new Error("pptxgenjs");
+    var P=annBuild(new window.PptxGenJS(),annModel());
+    return P.write({outputType:"blob"})}).then(function(blob){
+    var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="TWG-Biology-Annual-Report-"+(YR.viewing||"year")+".pptx";
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);toast("បានបង្កើតឯកសារ PowerPoint")
+  }).catch(function(e){toast("បង្កើតមិនបាន — សូមពិនិត្យអ៊ីនធឺណិត ("+((e&&e.message)||"")+")")}).then(function(){ANN.busy=false;if(current()==="annual")render(true)});
+}
+function renderAnnual(r){
+  annInit();
+  r.appendChild(pageHead("របាយការណ៍ប្រចាំឆ្នាំ","ទាញចេញជាស្លាយ PowerPoint ពីទិន្នន័យ Hub · ឆ្នាំសិក្សា "+annYearKh(),
+    btn(ANN.busy?"កំពុងបង្កើត…":"ទាញយក PowerPoint (.pptx)","btn-primary",annExport)));
+  if(!ME.isAdmin){r.appendChild(emptyBox("ទំព័រនេះសម្រាប់តែប្រធាន និងអនុប្រធានក្រុមប៉ុណ្ណោះ។"));return}
+  var M=annModel(),g=h("div","dgrid");
+  var c1=dcard("ព័ត៌មានស្លាយ","ចំណងជើង · មុខវិជ្ជា · កាលបរិច្ឆេទ"),f=h("div","form");
+  var si=inputF("","ឧ. ជីវវិទ្យា");bindText(si.querySelector("input"),function(){return ANN.subject},function(v){ANN.subject=v;annSave()});f.appendChild(labeled("មុខវិជ្ជា",si));
+  var di=inputF("","","date");bindText(di.querySelector("input"),function(){return ANN.date},function(v){ANN.date=v});f.appendChild(labeled("កាលបរិច្ឆេទលើស្លាយដំបូង",di));
+  c1.appendChild(f);
+  var c2=dcard("ស្លាយដែលនឹងមាន","បង្កើតពីទិន្នន័យក្នុង Hub ដោយស្វ័យប្រវត្តិ"),ul=h("div","ann-list");
+  [["១. លទ្ធផលសម្រេចបាន (តារាងតាមគ្រូ)",true],["កិច្ចការទូទៅ ("+kh(M.meetings)+" ប្រជុំ)",true]].forEach(function(x){ul.appendChild(h("div",null,"✓ "+x[0]))});
+  var lb1=h("label","ann-opt"),k1=h("input");k1.type="checkbox";k1.checked=ANN.ach;k1.addEventListener("change",function(){ANN.ach=k1.checked});lb1.appendChild(k1);lb1.appendChild(document.createTextNode(" ស្នាដៃក្រុម — "+kh(M.ach.length)+" ស្នាដៃ ក្នុង "+kh(M.byCat.length)+" ប្រភេទ"));ul.appendChild(lb1);
+  var lb2=h("label","ann-opt"),k2=h("input");k2.type="checkbox";k2.checked=ANN.chl;k2.addEventListener("change",function(){ANN.chl=k2.checked});lb2.appendChild(k2);lb2.appendChild(document.createTextNode(" ២. បញ្ហាប្រឈម និងដំណោះស្រាយ — "+kh(M.chl.length)+" បញ្ហា"));ul.appendChild(lb2);
+  ul.appendChild(h("div",null,"✓ ៣. សំណូមពរ · ៤. ផែនការបន្ត (តាមអត្ថបទខាងក្រោម)"));c2.appendChild(ul);
+  g.appendChild(c1);g.appendChild(c2);r.appendChild(g);
+  var c3=dcard("១. លទ្ធផលសម្រេចបាន","ឆ្នាំសិក្សា "+annYearKh()+" · រាប់ពីទិន្នន័យ Hub"),rows=M.rows.map(function(x){var tr=h("tr");tr.appendChild(td(x.m.name));[x.lessons,x.taught,x.seen,x.byLead].forEach(function(v){tr.appendChild(td(kh(v),"c num"))});return tr});
+  var tt=h("tr","ann-tot");tt.appendChild(td("សរុប"));[M.tot.lessons,M.tot.taught,M.tot.seen,M.tot.byLead].forEach(function(v){tt.appendChild(td(kh(v),"c num"))});rows.push(tt);
+  c3.appendChild(tblWrap([["ឈ្មោះគ្រូ"],["កិច្ចតែងការបង្រៀន","c"],["ធ្វើថ្នាក់និទស្សន៍","c"],["សង្កេតថ្នាក់និទស្សន៍","c"],["សង្កេត/ប្រឹក្សាដោយប្រធាន/អនុប្រធាន","c"]],rows));
+  c3.appendChild(h("p","hint","កិច្ចតែងការ = សរុបពីទំព័រ «កិច្ចតែងការ» (ចំនួនក្នុងមួយសប្តាហ៍) · ថ្នាក់និទស្សន៍ និងការសង្កេតរាប់តែទម្រង់ដែលបានដាក់ពិន្ទុរួច · «សង្កេតដោយប្រធាន/អនុប្រធាន» រាប់មេរៀនធម្មតា (មិនមែនថ្នាក់និទស្សន៍) ដែលមានទម្រង់របស់ប្រធាន ឬអនុប្រធានដាក់ពិន្ទុ។"));
+  r.appendChild(c3);
+  var c4=dcard("អត្ថបទដែលវាយបញ្ចូលដោយខ្លួនឯង","មួយបន្ទាត់ = មួយចំណុច · រក្សាទុកក្នុង browser នេះ (មិនចូល Sheet)"),f2=h("div","form");
+  function area(label,get,set,ph){var ta=h("textarea","f");ta.style.minHeight="110px";ta.placeholder=ph;bindText(ta,get,set);var w=labeled(label,ta);w.className="wide";f2.appendChild(w)}
+  area("ស្នាដៃលេចធ្លោក្នុងក្រុម (កិច្ចការទូទៅ)",function(){return annActText(M)},function(v){ANN.act=v;annSave()},"ឧ. ធ្វើពិសោធន៍បានចំនួន ៤១ ដង (គ្រប់កម្រិតថ្នាក់)");
+  area("៣. សំណូមពរ",function(){return ANN.req},function(v){ANN.req=v;annSave()},"ឧ. ផ្តល់វិញ្ញាបនបត្រនៅពេលរៀនចប់វគ្គបណ្តុះបណ្តាល");
+  area("៤. ផែនការបន្ត",function(){return ANN.plan},function(v){ANN.plan=v;annSave()},"ឧ. បន្តផលិតសៀវភៅកិច្ចការថ្មីៗ សម្រាប់ឱ្យសិស្សប្រើប្រាស់");
+  c4.appendChild(f2);r.appendChild(c4);
+  r.appendChild(h("p","hint","ស្លាយប្រើពុម្ពអក្សរ Khmer OS Muol Light និង Khmer OS Siemreap — កុំព្យូទ័រដែលបើកឯកសារត្រូវមានពុម្ពនេះ។ រូបថតមិនត្រូវបានដាក់ស្វ័យប្រវត្តិទេ អ្នកអាចបន្ថែមក្នុង PowerPoint។"));
+}
 function renderAdmin(r){
   r.appendChild(pageHead("ការគ្រប់គ្រង","ការកំណត់សម្រាប់ប្រធាន និងអនុប្រធានក្រុម"));
   if(!ME.isAdmin){r.appendChild(emptyBox("ទំព័រនេះសម្រាប់តែប្រធាន និងអនុប្រធានក្រុមប៉ុណ្ណោះ។"));return}
@@ -3841,7 +3971,7 @@ function renderAdmin(r){
 }
 
 /* ---------- shell / routing ---------- */
-var VIEWS={admin:renderAdmin,home:renderHome,teamplan:renderPlansHub,members:renderMembers,plans:function(r){PLVIEW="all";setTimeout(function(){location.replace("#teamplan")},0)},lessons:renderLessons,meetings:renderMeetings,timetable:renderTimetable,absence:renderAbsence,achieve:renderAchieve,challenge:renderChallenges,observe:renderObserve,exams:function(r){renderHub(r,"exam")},pisa:function(r){renderHub(r,"pisa")}};
+var VIEWS={annual:renderAnnual,admin:renderAdmin,home:renderHome,teamplan:renderPlansHub,members:renderMembers,plans:function(r){PLVIEW="all";setTimeout(function(){location.replace("#teamplan")},0)},lessons:renderLessons,meetings:renderMeetings,timetable:renderTimetable,absence:renderAbsence,achieve:renderAchieve,challenge:renderChallenges,observe:renderObserve,exams:function(r){renderHub(r,"exam")},pisa:function(r){renderHub(r,"pisa")}};
 function current(){var k=location.hash.slice(1);return VIEWS[k]?k:"home"}
 function go(k){location.hash=k}
 function buildSide(){
