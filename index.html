@@ -2382,7 +2382,7 @@ function ttTeamGrid(){
     for(var d=0;d<6;d++){var td=h("td","tt-tc"),free=[];
       busy.forEach(function(b){var s=b.slots.find(function(x){return x.d===d&&p>=x.p&&p<x.p+x.n});
         if(!s){if(b.slots.length)free.push(b.m.name);return}
-        var ch=h("span","tt-chip"+(s.kind==="duty"?" duty":" g"+gradeOf(s.cls)),shortName(b.m)+(s.kind==="duty"?" · ប្រចាំការ":" · "+s.cls));ch.title=b.m.name+" · "+slotLabel(s)+(s.room?" · "+s.room:"");td.appendChild(ch)});
+        var ch=h("span","tt-chip"+(s.kind==="duty"?" duty":" g"+gradeOf(s.cls)),shortName(b.m)+(s.kind==="duty"?" · ប្រចាំការ":" · "+s.cls+(s.room?" · "+s.room:"")));ch.title=b.m.name+" · "+slotLabel(s)+(s.room?" · "+s.room:"");td.appendChild(ch)});
       if(free.length)td.title="ទំនេរ៖ "+free.join(", ");
       tr.appendChild(td)}
     t.appendChild(tr);
