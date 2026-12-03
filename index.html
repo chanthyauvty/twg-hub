@@ -544,6 +544,18 @@ details.tv{margin-top:4px}details.tv>summary{cursor:pointer;font:600 13px var(--
 .pedit{position:absolute;top:-2px;left:50%;transform:translateX(30px);width:26px;height:26px;border-radius:50%;border:1px solid var(--bd);background:#fff;color:var(--n);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:0 4px 10px -6px rgba(15,42,74,.4)}
 .pnode.lv0 .pedit{transform:translateX(38px)}.pnode.lv0 .pyou{transform:translateX(-66px)}
 .pedit:hover,.pedit:focus-visible{background:var(--sf)}
+.pav img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}
+.pcam{position:absolute;top:52px;left:50%;transform:translateX(26px);width:26px;height:26px;border-radius:50%;border:1px solid var(--bd);background:#fff;color:var(--n);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:0 4px 10px -6px rgba(15,42,74,.4);padding:0}
+.pcam svg{width:14px;height:14px}
+.pnode.lv0 .pcam{top:68px;transform:translateX(34px)}
+.pcam:hover,.pcam:focus-visible{background:var(--sf)}
+.phform{width:min(360px,92vw);text-align:center}
+.phform h3{font:700 16px/1.5 var(--font-d);margin:0 0 10px}
+.phprev{width:160px;height:160px;border-radius:50%;margin:0 auto 12px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--n-500)}
+.phprev svg,.phprev img{width:100%;height:100%;display:block;object-fit:cover}
+.phform .hint{margin:8px 0 0}
+.phbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.me-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 /* phones: the same tree as an indented list (avatar left, text right); each person draws its own line + stub */
 @media (max-width:767px){.org-canvas{padding:16px 12px 18px}
   .tree ul{display:block;padding:0 0 0 18px;margin-left:30px}
@@ -555,8 +567,9 @@ details.tv{margin-top:4px}details.tv>summary{cursor:pointer;font:600 13px var(--
   .tree>ul>li,.tree>ul>li:only-child{padding-top:0}.tree>ul>li::before,.tree>ul>li::after,.tree>ul>li:only-child::after{display:none}
   .pnode,.pnode.lv0{width:auto;flex-direction:row;text-align:left;gap:12px;padding:6px 0}
   .pav,.pnode.lv0 .pav{width:60px;height:60px;flex:none}.ptx{margin-top:0}
-  .pyou{left:0;top:-2px;transform:none}.pedit,.pnode.lv0 .pedit{left:auto;right:0;top:8px;transform:none}}
-@media print{.org-canvas{background:#fff;border:0}.tree{overflow:visible}.pedit{display:none}.pnode{break-inside:avoid}}
+  .pyou{left:0;top:-2px;transform:none}.pedit,.pnode.lv0 .pedit{left:auto;right:0;top:8px;transform:none}
+  .pcam,.pnode.lv0 .pcam{left:38px;top:40px;transform:none}}
+@media print{.org-canvas{background:#fff;border:0}.tree{overflow:visible}.pedit,.pcam{display:none}.pnode{break-inside:avoid}}
 @media (max-width:767px){.toast{bottom:92px}.st{display:none}}
 @media print{
   .lc td.nm,.lc th{white-space:nowrap}
@@ -1859,10 +1872,60 @@ function orgParents(ms){
   ms.forEach(function(m){var seen={},x=m.id;while(x&&par[x]){if(seen[x]){par[m.id]=null;break}seen[x]=1;x=par[x]}});
   return par;
 }
+/* ---------- Member photos: made in the browser (square crop, small JPEG), saved by api_setPhoto ---------- */
+var CAM_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+var PH_MAX=38000,PHV=false; /* PHV: the photo popup is open (a background refresh must not close it) */
+function isPhoto(v){return typeof v==="string"&&v.length<=40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(v)}
+function canPhoto(id){return !ro()&&(ME.isAdmin||(!!id&&meId()===id))}
+/* File -> centred square JPEG data URL (<= PH_MAX chars): lowers size/quality until it fits one Sheets cell. */
+function photoFromFile(file,cb){
+  if(!file||!/^image\//.test(file.type||"")){cb(null,"សូមជ្រើសឯកសាររូបភាព");return}
+  var url=URL.createObjectURL(file),img=new Image();
+  img.onload=function(){
+    URL.revokeObjectURL(url);
+    var w=img.naturalWidth,hh=img.naturalHeight,side=Math.min(w,hh),sx=(w-side)/2,sy=(hh-side)/2,out=null;
+    [[256,.86],[256,.74],[224,.74],[192,.7],[160,.66],[128,.6]].some(function(t){
+      var c=document.createElement("canvas");c.width=c.height=t[0];var x=c.getContext("2d");
+      x.fillStyle="#fff";x.fillRect(0,0,t[0],t[0]);x.drawImage(img,sx,sy,side,side,0,0,t[0],t[0]);
+      var d=c.toDataURL("image/jpeg",t[1]);if(d.length<=PH_MAX){out=d;return true}return false});
+    if(out)cb(out);else cb(null,"រូបភាពធំពេក សូមជ្រើសរូបផ្សេង");
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);cb(null,"អានរូបភាពនេះមិនបាន")};
+  img.src=url;
+}
+function photoForm(m){
+  var st={data:undefined,busy:false}; /* undefined = unchanged · "" = remove · data URL = new photo */
+  var card=h("div","card phform");card.appendChild(h("h3",null,"រូបភាព · "+(m.name||"")));
+  var prev=h("div","phprev");card.appendChild(prev);
+  function draw(){prev.textContent="";var cur=st.data===undefined?m.photo:st.data;
+    if(isPhoto(cur)){var im=h("img");im.src=cur;im.alt="";prev.appendChild(im)}else prev.innerHTML=personSvg(m.gender||"",roleLevel(m.role),0);
+    sv.disabled=st.busy||st.data===undefined;rm.hidden=!(isPhoto(m.photo)||isPhoto(st.data))||st.data==="";}
+  var fi=h("input");fi.type="file";fi.accept="image/*";fi.hidden=true;card.appendChild(fi);
+  fi.addEventListener("change",function(){var f=fi.files&&fi.files[0];fi.value="";if(!f)return;
+    photoFromFile(f,function(d,err){if(err){toast(err);return}st.data=d;draw()})});
+  var row=h("div","phbtns");
+  var pick=btn("ជ្រើសរូបភាព","btn-ghost btn-sm",function(){fi.click()});
+  var rm=btn("ដករូប","btn-ghost btn-sm",function(){st.data="";draw()});
+  var sv=btn("រក្សាទុក","btn-primary btn-sm",function(){
+    if(roStop()||st.data===undefined)return;
+    var d=st.data;st.busy=true;draw();mut++;pending++;setStatus("busy","កំពុងរក្សាទុក…");
+    google.script.run.withSuccessHandler(function(){ok();m.photo=d;var o=S.members.find(function(x){return x.id===m.id});if(o)o.photo=d;
+      popClose();buildSide();render(true);toast(d?"បានរក្សាទុករូបភាព":"បានដករូបភាព")})
+      .withFailureHandler(function(e){st.busy=false;fail(e);draw()}).api_setPhoto(m.id,d)});
+  var cn=btn("បោះបង់","btn-ghost btn-sm",function(){popClose()});
+  [pick,rm,sv,cn].forEach(function(b){row.appendChild(b)});card.appendChild(row);
+  card.appendChild(h("p","hint","ជ្រើសរូបពីទូរស័ព្ទ ឬកុំព្យូទ័រ ប្រព័ន្ធនឹងកាត់ជាការ៉េ និងបង្រួមឱ្យតូចដោយស្វ័យប្រវត្តិ។ គ្រប់គ្នាឃើញរូបនេះក្នុងដ្យាក្រាមរចនាសម្ព័ន្ធ។"));
+  draw();popCard(card,function(){popClose()});PHV=true;
+}
 function orgNode(m,seed,delay){
   var lv=roleLevel(m.role),mine=m.id===meId(),n=h("div","pnode lv"+lv+(mine?" is-me":""));n.style.setProperty("--d",delay.toFixed(2)+"s");
-  var av=h("div","pav");av.innerHTML=personSvg(m.gender||"",lv,seed); /* fixed SVG built above; names never go through innerHTML */
+  var av=h("div","pav");
+  if(isPhoto(m.photo)){var im=h("img");im.src=m.photo;im.alt=m.name||"";av.appendChild(im)}
+  else av.innerHTML=personSvg(m.gender||"",lv,seed); /* fixed SVG built above; names never go through innerHTML */
   n.appendChild(av);
+  if(canPhoto(m.id)){var cb=h("button","pcam no-print");cb.type="button";cb.title="រូបភាព "+(m.name||"");cb.setAttribute("aria-label","ប្តូររូបភាព "+(m.name||""));
+    cb.innerHTML=CAM_SVG; /* fixed icon markup */
+    cb.addEventListener("click",function(){photoForm(m)});n.appendChild(cb)}
   if(mine)n.appendChild(h("span","pyou","អ្នក"));
   if(ME.isAdmin&&!ro()){var e=h("button","pedit no-print","✎");e.type="button";e.title="កែ "+m.name;e.setAttribute("aria-label","កែ "+m.name);
     e.addEventListener("click",function(){MVIEW="table";MEDIT={id:m.id,name:m.name||"",gender:m.gender||"",role:m.role||ROLES[2],classes:m.classes||"",email:m.email||""};render(true)});n.appendChild(e)}
@@ -2276,7 +2339,7 @@ function ttRects(ol,OPS,pageH){
 /* ---------- popup card: editors open in the middle of the screen (not below a tall table, out of sight) ----------
    Lives on <body> so the page-enter animation of #main can't move it; render() removes it and the page re-opens it from its state. */
 var POPRE=false;
-function popClose(){var p=document.getElementById("pop");if(p)p.remove();document.body.classList.remove("pop-open")}
+function popClose(){PHV=false;var p=document.getElementById("pop");if(p)p.remove();document.body.classList.remove("pop-open")}
 function popCard(card,onClose){
   popClose();var bg=h("div","pop no-print");bg.id="pop";bg.setAttribute("role","dialog");bg.setAttribute("aria-modal","true");
   var x=h("button","pop-x","×");x.type="button";x.title="បិទ";x.setAttribute("aria-label","បិទ");x.addEventListener("click",onClose);card.insertBefore(x,card.firstChild);
@@ -3791,7 +3854,9 @@ function buildSide(){
     var it=h("button","nav-item");it.type="button";it.setAttribute("data-v",n[0]);it.appendChild(tl(n[2],"tl-sm"));it.appendChild(document.createTextNode(n[1]));it.addEventListener("click",function(){go(n[0])});s.appendChild(it)});
   /* account box (same as the Exam sidebar): letter avatar · name · school + role · switch Google account */
   var me=h("div","me"),mm=meMember(),nm=mm?mm.name:(ME.email||"…");
-  var av=h("span","me-av",(String(nm).trim().charAt(0)||"?").toUpperCase());av.setAttribute("aria-hidden","true");me.appendChild(av);
+  var av=h("span","me-av",(String(nm).trim().charAt(0)||"?").toUpperCase());av.setAttribute("aria-hidden","true");
+  if(mm&&isPhoto(mm.photo)){av.textContent="";var ai=h("img");ai.src=mm.photo;ai.alt="";av.appendChild(ai)}
+  me.appendChild(av);
   var d=h("div","me-t");d.appendChild(h("b",null,nm));d.appendChild(h("span",null,"SSW-NGS · "+(ME.isAdmin?"អ្នកគ្រប់គ្រង":"សមាជិក")));if(ME.email)d.title=ME.email;me.appendChild(d);
   var sw=h("a","me-out");sw.href="https://accounts.google.com/AccountChooser"+(APPURL?"?continue="+encodeURIComponent(APPURL):"");sw.target="_top";sw.rel="noopener";
   sw.title="ប្តូរគណនី Google";sw.setAttribute("aria-label","ប្តូរគណនី Google");
@@ -3827,7 +3892,7 @@ function render(force){
   if(!force&&formBusy()&&m.contains(document.activeElement))return;
   if(!force&&k==="observe"&&OB)return; /* open observation form lives in OB; a background refresh has nothing to add */
   if(!force&&k==="meetings"&&MT)return; /* same for open meeting minutes (MT) */
-  if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)||(k==="achieve"&&ACV.form)||(k==="challenge"&&CHV.form)||(k==="teamplan"&&PLCAL.form)))return; /* an open editor / import / form keeps its state */
+  if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)||(k==="achieve"&&ACV.form)||(k==="challenge"&&CHV.form)||(k==="teamplan"&&PLCAL.form)||(k==="members"&&PHV)))return; /* an open editor / import / form keeps its state */
   var same=k===m.__k,y=m.scrollTop,drafts=(same&&!dropDrafts)?snapDrafts(m):null;dropDrafts=false;
   var vk=viewKey(k),changed=vk!==m.__vk;m.classList.remove("enter");
   POPRE=!!document.getElementById("pop");popClose();
