@@ -9,7 +9,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="បច្ចេកទេសជីវវិទ្យា">
+<script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
 <title>ក្រុមបច្ចេកទេសជីវវិទ្យា</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f2a4a'/%3E%3Cpath d='M13 51C10 31 24 15 52 12C54 38 39 53 13 51Z' fill='%233ccf9f'/%3E%3Cg stroke='%230f2a4a' stroke-linecap='round' fill='none'%3E%3Cpath d='M16 48C26 38 36 28 47 17' stroke-width='2.6'/%3E%3Cpath d='M24 40l-1-8M31 33l-1-8M38 26l-1-6M24 40l8 1M31 33l8 1M38 26l6 0' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1124,6 +1126,20 @@ body.pop-open{overflow:hidden}
 .cal-hint{margin:12px 0 0}
 @media (max-width:767px){.cal-c{min-height:54px;padding:4px}.cal-chip,.cal-more,.cal-hol{display:none}.cal-dots{display:flex;flex-wrap:wrap}.cal-title{min-width:0;flex:1}.cal-lg .cal-sum{margin-left:0;width:100%}}
 @media print{.cal-c{min-height:60px}}
+/* phone menu: the bar swipes sideways (an earlier layer had set overflow-x:hidden, so items off screen were unreachable) */
+@media (max-width:767px){
+  .side{width:auto;flex:none;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .nav-item{flex:none;-webkit-tap-highlight-color:transparent}
+}
+/* "install as an app" card (phones only) */
+.install{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:#fff;border:1px solid var(--xbd);border-left:4px solid var(--xmint-d);border-radius:18px;padding:14px;margin-bottom:16px}
+.install img{width:44px;height:44px;border-radius:12px;flex:none}
+.install .in-t{flex:1;min-width:160px}.install .in-t b{display:block}.install .in-t span{display:block;font-size:12.5px;color:var(--mu)}
+.install .in-a{display:flex;gap:8px;width:100%}.install .in-a>*{flex:1;justify-content:center;text-align:center;text-decoration:none}
+.install .in-help{width:100%;font-size:13px;line-height:1.7;background:var(--xmint-bg);border-radius:12px;padding:10px 12px}
+.install .in-help p{margin:0 0 4px}
+@media print{.install{display:none}}
 </style>
 </head>
 <body>
@@ -1538,6 +1554,29 @@ function cardPlanRings(){
 /* ---------- Home: a short overview — greeting, figures that open their pages, what is coming next ---------- */
 function kpiLink(k,page){k.classList.add("kpi-link");k.tabIndex=0;k.setAttribute("role","link");
   var open=function(){go(page)};k.addEventListener("click",open);k.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});return k}
+/* ---------- install as a phone app (the GitHub Pages copy is installable; script.google.com pages are not) ---------- */
+var HUB_PAGE="https://chanthyauvty.github.io/twg-hub/",INSTALL=null,INSTALL_HELP=false,INSTALL_KEY="twg_hub_install_later";
+function phoneWidth(){return !!(window.matchMedia&&window.matchMedia("(max-width:767px)").matches)}
+window.addEventListener("beforeinstallprompt",function(e){if(!phoneWidth())return;e.preventDefault();INSTALL=e;if(current()==="home")render(false)});
+window.addEventListener("appinstalled",function(){INSTALL=null;installLater();toast("បានដំឡើង App រួចរាល់")});
+function installLater(){try{localStorage.setItem(INSTALL_KEY,String(Date.now()))}catch(e){}INSTALL_HELP=false;var c=document.querySelector(".install");if(c)c.remove()}
+function installCard(){
+  if(!phoneWidth()||window.navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches)return null;
+  try{if(Date.now()-Number(localStorage.getItem(INSTALL_KEY)||0)<14*864e5)return null}catch(e){}
+  var web=!!(window.HUB&&HUB.web),c=h("div","install no-print"),im=h("img"),t=h("div","in-t"),a=h("div","in-a");
+  im.src=HUB_LOGO;im.alt="";c.appendChild(im);
+  t.appendChild(h("b",null,"ដំឡើងជា App លើទូរស័ព្ទ"));t.appendChild(h("span",null,web?"មានរូបតំណាងលើអេក្រង់ដើម ហើយបើកពេញអេក្រង់":"បើកតំណសម្រាប់ App រួចចូលដោយកូដផ្ញើតាមអ៊ីមែល"));c.appendChild(t);
+  if(web)a.appendChild(btn("ដំឡើង","btn-primary btn-sm",function(){
+    if(INSTALL){var p=INSTALL;INSTALL=null;p.prompt();return}
+    INSTALL_HELP=!INSTALL_HELP;render(true)}));
+  else{var l=h("a","btn btn-primary btn-sm","បើកតំណ App");l.href=HUB_PAGE;l.target="_blank";l.rel="noopener";a.appendChild(l)}
+  a.appendChild(btn("ពេលក្រោយ","btn-ghost btn-sm",installLater));c.appendChild(a);
+  if(web&&INSTALL_HELP){var hp=h("div","in-help"),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    hp.appendChild(h("p",null,ios?"iPhone / iPad (Safari)៖ ចុចប៊ូតុង Share (ប្រអប់មានព្រួញឡើងលើ) → «Add to Home Screen» → «Add»។":"Android (Chrome)៖ ចុច ⋮ នៅជ្រុងខាងលើ → «Add to Home screen» ឬ «Install app»។"));
+    hp.appendChild(h("p",null,"បើបើកពី Telegram ឬ Facebook សូមបើកក្នុង "+(ios?"Safari":"Chrome")+" សិន។ ក្នុង App ប្រហែលត្រូវចូលដោយកូដអ៊ីមែលម្ដងទៀត។"));
+    c.appendChild(hp)}
+  return c;
+}
 function renderHome(r){
   tipHide();
   var root=h("div","dash");r.appendChild(root);
@@ -1558,6 +1597,7 @@ function renderHome(r){
   hero.appendChild(ht);
   if(!ro())hero.appendChild(btn("+ បញ្ចូលកិច្ចតែងការ","hero-btn",function(){go("lessons")}));
   root.appendChild(hero);
+  var ic=installCard();if(ic)root.appendChild(ic);
 
   /* section strip: icon + name; only pending marks get a number */
   needAssess("exam");needAssess("pisa");
@@ -4044,8 +4084,13 @@ function renderAdmin(r){
 var VIEWS={annual:renderAnnual,admin:renderAdmin,home:renderHome,teamplan:renderPlansHub,members:renderMembers,plans:function(r){PLVIEW="all";setTimeout(function(){location.replace("#teamplan")},0)},lessons:renderLessons,meetings:renderMeetings,timetable:renderTimetable,absence:renderAbsence,achieve:renderAchieve,challenge:renderChallenges,observe:renderObserve,exams:function(r){renderHub(r,"exam")},pisa:function(r){renderHub(r,"pisa")}};
 function current(){var k=location.hash.slice(1);return VIEWS[k]?k:"home"}
 function go(k){location.hash=k}
+var SIDESIG="",NAVK="";
 function buildSide(){
-  var s=$("#side");s.textContent="";
+  var s=$("#side"),who=meMember();
+  /* the 20 s refresh calls this: leave the menu alone (no interrupted swipe, no jump back) unless something in it changed */
+  var sig=JSON.stringify([YR.list,YR.current,YR.viewing,ME.isAdmin,ME.email,who&&who.name,who&&who.photo,APPURL]);
+  if(sig===SIDESIG&&s.firstChild){navBadges();return}
+  SIDESIG=sig;var sx=s.scrollLeft,sy=s.scrollTop;s.textContent="";
   var b=h("div","brand"),bl=h("span","sb-logo"),bi=h("img");bi.src=HUB_LOGO;bi.alt="";bl.appendChild(bi);b.appendChild(bl);
   var bt=h("span","sb-name");bt.appendChild(h("b",null,"ក្រុមបច្ចេកទេសជីវវិទ្យា"));bt.appendChild(h("small",null,"វិទ្យាល័យព្រះស៊ីសុវត្ថិ"));b.appendChild(bt);s.appendChild(b);
   if(YR.list.length){var yw=h("div","yearbox");yw.appendChild(h("span",null,"ឆ្នាំសិក្សា"));
@@ -4073,6 +4118,14 @@ function buildSide(){
   sw.appendChild(si);me.appendChild(sw);s.appendChild(me);
   var st=h("div","st");var dot=h("span","dot");dot.id="dot";var tx=h("span");tx.id="stxt";tx.textContent="កំពុងភ្ជាប់…";st.appendChild(dot);st.appendChild(tx);s.appendChild(st);
   navBadges();
+  [].forEach.call(s.querySelectorAll(".nav-item"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===NAVK)});
+  s.scrollLeft=sx;s.scrollTop=sy;
+}
+/* on a page change, bring its button into view on the phone bar */
+function showNav(){
+  var s=$("#side"),it=s.querySelector(".nav-item.on");if(!it||s.scrollWidth<=s.clientWidth)return;
+  var a=it.offsetLeft,b=a+it.offsetWidth;
+  if(a<s.scrollLeft||b>s.scrollLeft+s.clientWidth)s.scrollLeft=Math.max(0,a-(s.clientWidth-it.offsetWidth)/2);
 }
 function formBusy(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")&&a.type!=="checkbox"}
 /* Unsaved values in the "add" forms, so a background refresh does not wipe what the user typed. */
@@ -4091,6 +4144,7 @@ function restoreDrafts(m,d){
 function render(force){
   var k=current();var m=$("#main");
   [].forEach.call(document.querySelectorAll(".nav-item"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===k)});
+  if(k!==NAVK){NAVK=k;showNav()}
   var ek=embedKind(k);showEmbed(ek);m.hidden=!!ek;if(ek){popClose();m.__k=null;m.__vk=null;return}
   LASTPAGE=k;
   /* While a page is animating in, a background re-render (refresh, stats arriving) waits until it has finished. */
