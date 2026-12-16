@@ -2104,7 +2104,31 @@ function memberEditRow(m){
 }
 
 /* ---------- Plans ---------- */
+/* edit a member plan (popup; the typed values live in PLEDIT, so a background refresh keeps them) */
+var PLEDIT=null;
+function planEditForm(){
+  var F=PLEDIT,c=h("div","card hol-form no-print");c.appendChild(h("h4",null,"កែផែនការ"));
+  var g=h("div","form");
+  if(ME.isAdmin){var ms=selectF("pe_mem",S.members.map(function(m){return [m.id,m.name]}));ms.value=F.member;ms.addEventListener("change",function(){F.member=ms.value});g.appendChild(labeled("សមាជិក",ms,"pe_mem"))}
+  else{var mi=inputF("pe_mem_ro"),mn=mi.querySelector("input");mn.value=mname(F.member);mn.disabled=true;g.appendChild(labeled("សមាជិក",mi,"pe_mem_ro"))}
+  var ts=selectF("pe_type",Object.keys(TYPES).map(function(k){return [k,TYPES[k]]}).concat([["__other","ផ្សេងៗ (សរសេរបញ្ចូល)…"]]));ts.value=F.type;
+  g.appendChild(labeled("ប្រភេទ",ts,"pe_type"));
+  var ow=labeled("ប្រភេទផ្សេងៗ (វាយបញ្ចូល)",inputF("pe_other","ឧ. ប្រកួតសិស្សពូកែ"),"pe_other"),oi=ow.querySelector("input");oi.maxLength=60;ow.hidden=F.type!=="__other";
+  bindText(oi,function(){return F.other},function(v){F.other=v});
+  ts.addEventListener("change",function(){F.type=ts.value;ow.hidden=F.type!=="__other";if(!ow.hidden)oi.focus()});g.appendChild(ow);
+  var di=inputF("pe_date","","date");bindText(di.querySelector("input"),function(){return F.date},function(v){F.date=v});g.appendChild(labeled("កាលបរិច្ឆេទគ្រោង",di,"pe_date"));
+  var ni=inputF("pe_note"),nn=ni.querySelector("input");bindText(nn,function(){return F.note},function(v){F.note=v});var nw=labeled("កំណត់សម្គាល់ (មេរៀន ថ្នាក់ ឬប្រធានបទ)",ni,"pe_note");nw.className="wide";g.appendChild(nw);
+  c.appendChild(g);
+  var bx=h("div");bx.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
+  bx.appendChild(btn("រក្សាទុក","btn-primary",function(){
+    var t=F.type==="__other"?String(F.other||"").trim():F.type;
+    if(!t||t==="__other"){toast("សូមវាយឈ្មោះប្រភេទ");oi.focus();return}
+    var orig=S.plans.find(function(x){return x.id===F.id});if(!orig){PLEDIT=null;render(true);return}
+    if(roStop())return;PLEDIT=null;
+    put("plans",F.id,Object.assign({},orig,{member:F.member,type:t,date:F.date||"",note:String(F.note||"").trim()}));toast("បានរក្សាទុក")}));
+  bx.appendChild(btn("បោះបង់","btn-ghost",function(){PLEDIT=null;render(true)}));c.appendChild(bx);return c}
 function renderPlans(r,person){
+  if(PLEDIT)popCard(planEditForm(),function(){PLEDIT=null;render(true)});
   var c=h("div","card");var f=h("div","form");
   var pm=memberSel("p_mem");if(person)pm.value=person;f.appendChild(labeled("សមាជិក",pm,"p_mem"));
   var ts=selectF("p_type",Object.keys(TYPES).map(function(k){return [k,TYPES[k]]}).concat([["__other","ផ្សេងៗ (សរសេរបញ្ចូល)…"]]));ts.value=PLTYPE;
@@ -2149,8 +2173,9 @@ function renderPlans(r,person){
       var a=h("div");a.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
         if((p.type==="observe"||p.type==="model")&&p.status!=="done"&&!ro())a.appendChild(btn(p.type==="model"?"បង្កើតទម្រង់ថ្នាក់និទស្សន៍":"បង្កើតទម្រង់សង្កេត","btn-primary btn-sm",function(){obFromPlan(p)}));
       var tg=btn(p.status==="done"?"ត្រឡប់ជាគ្រោង":"សម្គាល់ថាបានធ្វើ","btn-ghost btn-sm",function(){put("plans",p.id,Object.assign({},p,{status:p.status==="done"?"planned":"done"}))});tg.hidden=!canEdit(p);
+      var ed=btn("កែ","btn-ghost btn-sm",function(){PLEDIT={id:p.id,member:p.member,type:TYPES[p.type]?p.type:"__other",other:TYPES[p.type]?"":(p.type||""),date:p.date||"",note:p.note||""};render(true)});ed.hidden=!canEdit(p);
       var d=btn("លុប","btn-ghost btn-sm",function(){confirmBox("លុបផែនការនេះ?",function(){del("plans",p.id)},"លុប")});d.hidden=!canEdit(p);
-      a.appendChild(tg);a.appendChild(d);tr.appendChild(td(a));rows.push(tr)});
+      a.appendChild(ed);a.appendChild(tg);a.appendChild(d);tr.appendChild(td(a));rows.push(tr)});
     var heads=[["សប្តាហ៍"],["ថ្ងៃ"]].concat(person?[]:[["សមាជិក"]]).concat([["ប្រភេទ"],["កំណត់សម្គាល់"],["ស្ថានភាព"],[""]]);
     var tw2=tblWrap(heads,rows);tw2.classList.add("pl-tbl");r.appendChild(tw2)});
 }
@@ -4220,7 +4245,7 @@ function render(force){
   if(!force&&formBusy()&&m.contains(document.activeElement))return;
   if(!force&&k==="observe"&&OB)return; /* open observation form lives in OB; a background refresh has nothing to add */
   if(!force&&k==="meetings"&&MT)return; /* same for open meeting minutes (MT) */
-  if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)||(k==="achieve"&&ACV.form)||(k==="challenge"&&CHV.form)||(k==="teamplan"&&PLCAL.form)||(k==="members"&&PHV)))return; /* an open editor / import / form keeps its state */
+  if(!force&&((k==="timetable"&&(TTV.edit||TTV.imp))||(k==="absence"&&ABV.form)||(k==="achieve"&&ACV.form)||(k==="challenge"&&CHV.form)||(k==="teamplan"&&(PLCAL.form||PLEDIT))||(k==="members"&&PHV)))return; /* an open editor / import / form keeps its state */
   var same=k===m.__k,y=m.scrollTop,drafts=(same&&!dropDrafts)?snapDrafts(m):null;dropDrafts=false;
   var vk=viewKey(k),changed=vk!==m.__vk;m.classList.remove("enter");
   POPRE=!!document.getElementById("pop");popClose();
