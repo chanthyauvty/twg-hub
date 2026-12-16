@@ -1133,18 +1133,23 @@ body.pop-open{overflow:hidden}
   .nav-item{flex:none;-webkit-tap-highlight-color:transparent}
 }
 /* "install as an app" card (phones only) */
-/* hide / show the side menu (desktop only; phones keep the bottom bar) */
-.side-tg{display:none}
+/* hide / show the side menu (desktop only; phones keep the bottom bar).
+   Open: a quiet panel icon in the menu header. Hidden: a navy square at the top-left, with room kept for it. */
+.side-tg,.side-show{display:none}
 @media (min-width:768px){
-  .side-tg{display:flex;position:fixed;top:22px;left:244px;z-index:40;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;padding:0;cursor:pointer;
-    background:#fff;color:#0f2a4a;border:1px solid #dbe3ee;box-shadow:0 4px 12px -4px rgba(15,42,74,.35);transition:transform .15s,background .15s}
-  .side-tg:hover{background:#eef3fa}.side-tg:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-  .side-tg svg{width:16px;height:16px;transition:transform .2s}
+  .side-tg{display:inline-flex;margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;border:0;padding:0;align-items:center;justify-content:center;cursor:pointer;
+    background:rgba(255,255,255,.07);color:#aebfd4;transition:background .15s,color .15s}
+  .side-tg:hover{background:rgba(255,255,255,.16);color:#fff}
+  .side-tg:focus-visible,.side-show:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .side-tg svg,.side-show svg{width:19px;height:19px}
   .app.side-off .side{display:none}
-  .app.side-off .side-tg svg{transform:rotate(180deg)}
-  .app.embed-full .side-tg{display:none}
+  .app.side-off .side-show{display:inline-flex;position:fixed;top:30px;left:18px;z-index:40;width:40px;height:40px;border-radius:12px;border:0;padding:0;
+    align-items:center;justify-content:center;cursor:pointer;background:#0f2a4a;color:#fff;box-shadow:0 10px 22px -10px rgba(15,42,74,.7);transition:background .15s,transform .15s}
+  .app.side-off .side-show:hover{background:#1a3d68;transform:translateY(-1px)}
+  .app.side-off .main{padding-left:76px}
+  .app.embed-full .side-show{display:none}
 }
-@media print{.side-tg{display:none!important}}
+@media print{.side-tg,.side-show{display:none!important}}
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:#fff;border:1px solid var(--xbd);border-left:4px solid var(--xmint-d);border-radius:18px;padding:14px;margin-bottom:16px}
 .install img{width:44px;height:44px;border-radius:12px;flex:none}
 .install .in-t{flex:1;min-width:160px}.install .in-t b{display:block}.install .in-t span{display:block;font-size:12.5px;color:var(--mu)}
@@ -4153,7 +4158,7 @@ function buildSide(){
   if(sig===SIDESIG&&s.firstChild){navBadges();return}
   SIDESIG=sig;var sx=s.scrollLeft,sy=s.scrollTop;s.textContent="";
   var b=h("div","brand"),bl=h("span","sb-logo"),bi=h("img");bi.src=HUB_LOGO;bi.alt="";bl.appendChild(bi);b.appendChild(bl);
-  var bt=h("span","sb-name");bt.appendChild(h("b",null,"ក្រុមបច្ចេកទេសជីវវិទ្យា"));bt.appendChild(h("small",null,"វិទ្យាល័យព្រះស៊ីសុវត្ថិ"));b.appendChild(bt);s.appendChild(b);
+  var bt=h("span","sb-name");bt.appendChild(h("b",null,"ក្រុមបច្ចេកទេសជីវវិទ្យា"));bt.appendChild(h("small",null,"វិទ្យាល័យព្រះស៊ីសុវត្ថិ"));b.appendChild(bt);b.appendChild(sideBtn("side-tg"));s.appendChild(b);
   if(YR.list.length){var yw=h("div","yearbox");yw.appendChild(h("span",null,"ឆ្នាំសិក្សា"));
     var ys=h("select");ys.setAttribute("aria-label","ឆ្នាំសិក្សា");
     YR.list.slice().reverse().forEach(function(y){var o=h("option",null,kh(y)+(y===YR.current?" (បច្ចុប្បន្ន)":""));o.value=y;ys.appendChild(o)});
@@ -4247,19 +4252,14 @@ function load(force){
   }).withFailureHandler(function(e){setStatus("","ផ្ទុកទិន្នន័យមិនបាន: "+((e&&e.message)||""))}).api_getAll(VIEWYEAR);
 }
 /* hide / show the side menu: the choice is remembered on this device */
-(function(){
-  var app=document.querySelector(".app"),b=h("button","side-tg no-print");b.type="button";
-  var sv=svgEl("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2.4","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
-  sv.appendChild(svgEl("path",{d:"M15 6l-6 6 6 6"}));b.appendChild(sv);app.appendChild(b);
-  function pos(){var sd=$("#side"),off=app.classList.contains("side-off");b.style.left=(off?4:Math.max(0,(sd.offsetWidth||258)-14))+"px"}
-  function apply(off,keep){app.classList.toggle("side-off",off);b.setAttribute("aria-expanded",off?"false":"true");
-    b.setAttribute("aria-label",off?"បង្ហាញម៉ឺនុយ":"លាក់ម៉ឺនុយ");b.title=off?"បង្ហាញម៉ឺនុយ":"លាក់ម៉ឺនុយ";pos();
-    if(!keep)try{if(off)localStorage.setItem("twg_hub_side_off","1");else localStorage.removeItem("twg_hub_side_off")}catch(e){}}
-  b.addEventListener("click",function(){apply(!app.classList.contains("side-off"))});
-  window.addEventListener("resize",pos);
-  var off=false;try{off=localStorage.getItem("twg_hub_side_off")==="1"}catch(e){}
-  apply(off,true);
-})();
+var SIDEAPP=document.querySelector(".app");
+function sideIcon(){var sv=svgEl("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});
+  sv.appendChild(svgEl("rect",{x:"3",y:"4",width:"18",height:"16",rx:"3"}));sv.appendChild(svgEl("path",{d:"M9 4v16"}));return sv}
+function sideBtn(cls){var b=h("button",cls+" no-print");b.type="button";var off=SIDEAPP.classList.contains("side-off"),t=off?"បង្ហាញម៉ឺនុយ":"លាក់ម៉ឺនុយ";b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-expanded",off?"false":"true");b.appendChild(sideIcon());b.addEventListener("click",function(){sideSet(!SIDEAPP.classList.contains("side-off"))});return b}
+function sideSet(off,keep){SIDEAPP.classList.toggle("side-off",off);
+  [].forEach.call(SIDEAPP.querySelectorAll(".side-tg,.side-show"),function(b){var t=off?"បង្ហាញម៉ឺនុយ":"លាក់ម៉ឺនុយ";b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-expanded",off?"false":"true")});
+  if(!keep)try{if(off)localStorage.setItem("twg_hub_side_off","1");else localStorage.removeItem("twg_hub_side_off")}catch(e){}}
+(function(){SIDEAPP.appendChild(sideBtn("side-show"));var off=false;try{off=localStorage.getItem("twg_hub_side_off")==="1"}catch(e){}sideSet(off,true)})();
 buildSide();
 if(window.google&&google.script&&google.script.run){
   if(window.HUB&&!HUB.tok())hubLogin();else load(true);
