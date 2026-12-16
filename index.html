@@ -3727,8 +3727,8 @@ function renderObDoc(r){
   /* the teacher's form: only the three boxes are writable; the lesson data above is fixed */
   if(role==="teacher")[].forEach.call(doc.querySelectorAll("input,select,textarea,button"),function(e){if(!e.closest(".ob-ed"))e.disabled=true});
 }
-/* Part III as on the paper form: two columns, observers (left) | teacher (right), for «1. good points» and «2. points to develop»; the plan (3) spans both.
-   Observer's form: right column shown but locked (the teacher writes it in the teacher's form) · teacher's form: right column + follow-up plan writable · joint report: all writable.
+/* Part III as on the paper form: two columns, observers (left) | teacher (right), for «1. good points» and «2. points to develop»; the plan (3) spans both and is the teacher's.
+   Observer's form: teacher column and plan shown but locked (the teacher writes them in the teacher's form) · teacher's form: right column + plan writable · joint report: all writable.
    The older teacher boxes (tl / ti) show only when they already hold text. */
 function obPart3(doc,role){
   var D=OB.data,jt=role==="joint"||role==="teacher",oldT=jt&&!!(String(D.tl||"").trim()||String(D.ti||"").trim());
@@ -3751,9 +3751,10 @@ function obPart3(doc,role){
   if(oldT){row([["ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (កំណត់ត្រាចាស់)","ob-peach moul ob-c",2]]);
     row([["ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន","moul ob-c"],["ចំណុចកែលម្អរបស់គ្រូបង្រៀន","moul ob-c"]]);
     row([[tb("tl",8,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc"],[tb("ti",8,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc"]])}
+  /* one plan box, written by the teacher (tp). An observer's older plan text (c3) shows instead only where the teacher wrote nothing yet. */
+  var planKey=role==="teacher"||String(D.tp||"").trim()||!String(D.c3||"").trim()?"tp":"c3";
   row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
-  row([[obLined("c3",11,"ផែនការកែលម្អ"),"ob-lc",2]]);
-  if(jt){row([["ផែនការបន្តរបស់គ្រូបង្រៀន","moul",2]]);row([[tb("tp",8,"ផែនការបន្តរបស់គ្រូបង្រៀន"),"ob-lc",2]])}
+  row([[planKey==="tp"?tcol("tp",11,"ផែនការកែលម្អ — គ្រូបង្រៀន"):obLined("c3",11,"ផែនការកែលម្អ (កំណត់ត្រាចាស់ពីអ្នកសង្កេត)"),"ob-lc",2]]);
   doc.appendChild(t3);
 }
 
