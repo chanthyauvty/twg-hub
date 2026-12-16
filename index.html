@@ -2713,7 +2713,7 @@ function absForm(){
 
 
 /* ---------- Team achievements (model class · guiding students · books …) and challenges ---------- */
-var ACH_CATS=[["model","ថ្នាក់និទស្សន៍","#d4a64a"],["guide","ដឹកនាំសិស្ស","#3f9a6e"],["book","សៀវភៅ / ឯកសារ","#2f4a8a"],["train","វគ្គបណ្តុះបណ្តាល","#7a52c7"],["award","ពានរង្វាន់ / ការប្រកួត","#c2413b"],["research","ស្រាវជ្រាវ / គម្រោង","#0f8b6e"],["other","ផ្សេងៗ (វាយឈ្មោះ)","#64748b"]];
+var ACH_CATS=[["model","ថ្នាក់និទស្សន៍","#d4a64a"],["guide","ដឹកនាំសិស្ស","#3f9a6e"],["lab","ដឹកនាំពិសោធន៍","#1d8fb0"],["book","សៀវភៅ / ឯកសារ","#2f4a8a"],["train","វគ្គបណ្តុះបណ្តាល","#7a52c7"],["award","ពានរង្វាន់ / ការប្រកួត","#c2413b"],["research","ស្រាវជ្រាវ / គម្រោង","#0f8b6e"],["other","ផ្សេងៗ (វាយឈ្មោះ)","#64748b"]];
 var ACV={form:null,cat:"",member:""};
 function achCat(c){var f=ACH_CATS.find(function(x){return x[0]===c});return f||["other",c||"ផ្សេងៗ","#64748b"]}      /* free text = «other» with its own label */
 function achKey(a){return ACH_CATS.some(function(x){return x[0]===a.category})?a.category:"other"}
