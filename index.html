@@ -3717,9 +3717,9 @@ function renderObDoc(r){
   /* dates and signatures */
   var sg=h("div","ob-sign");
   var be=obD("be","52px","ព.ស.");if(!D.be)be.value=beYear(OB.date);
-  var gyTail=obIn(function(){return String(D.gy||"").replace(/^(២០២|202)/,"")},function(v){D.gy=v?"២០២"+v:""},"70px",{label:"ឆ្នាំ (ខ្ទង់ចុងក្រោយ)"});
-  var s1=h("div","ob-b");s1.appendChild(frag("ថ្ងៃ",obD("ld","100px","ថ្ងៃ (ចន្ទគតិ)")," ខែ",obD("lm","74px","ខែ (ចន្ទគតិ)")," ឆ្នាំ",obD("ly","62px","ឆ្នាំ (សត្វ)")," ",obD("sak","58px","ស័ក"),"ស័ក ព.ស. ",be));sg.appendChild(s1);
-  var s2=h("div","ob-b");s2.appendChild(frag("រាជធានីភ្នំពេញ ថ្ងៃទី",obD("gd","90px","ថ្ងៃទី")," ខែ",obD("gm","70px","ខែ")," ឆ្នាំ២០២",gyTail));sg.appendChild(s2);
+  var gyTail=obIn(function(){return String(D.gy||"").replace(/^(២០២|202)/,"")},function(v){D.gy=v?"២០២"+v:""},"44px",{label:"ឆ្នាំ (ខ្ទង់ចុងក្រោយ)"});gyTail.style.textAlign="left";gyTail.style.paddingLeft="1px";
+  var s1=h("div","ob-b");s1.appendChild(frag("ថ្ងៃ ",obD("ld","100px","ថ្ងៃ (ចន្ទគតិ)")," ខែ ",obD("lm","74px","ខែ (ចន្ទគតិ)")," ឆ្នាំ ",obD("ly","62px","ឆ្នាំ (សត្វ)")," ",obD("sak","58px","ស័ក")," ស័ក ព.ស. ",be));sg.appendChild(s1);
+  var s2=h("div","ob-b");s2.appendChild(frag("រាជធានីភ្នំពេញ ថ្ងៃទី ",obD("gd","90px","ថ្ងៃទី")," ខែ ",obD("gm","70px","ខែ")," ឆ្នាំ២០២",gyTail));sg.appendChild(s2);
   sg.appendChild(h("div","ob-b ob-sn","ឈ្មោះ និងហត្ថលេខា"));
   var s4=h("div","ob-who");s4.appendChild(h("span",null,"គ្រូបង្រៀន"));s4.appendChild(h("span",null,"គ្រូសង្កេត"));sg.appendChild(s4);
   doc.appendChild(sg);
