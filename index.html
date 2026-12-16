@@ -1136,6 +1136,8 @@ body.pop-open{overflow:hidden}
 /* hide / show the side menu (desktop only; phones keep the bottom bar).
    Open: a quiet panel icon in the menu header. Hidden: a navy square at the top-left, with room kept for it. */
 .side-tg,.side-show{display:none}
+.sb-home{display:flex;align-items:center;gap:11px;flex:1;min-width:0;margin:-4px;padding:4px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.sb-home:hover{background:rgba(255,255,255,.07)}.sb-home:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
 @media (min-width:768px){
   .side-tg{display:inline-flex;margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;border:0;padding:0;align-items:center;justify-content:center;cursor:pointer;
     background:rgba(255,255,255,.07);color:#aebfd4;transition:background .15s,color .15s}
@@ -4157,8 +4159,8 @@ function buildSide(){
   var sig=JSON.stringify([YR.list,YR.current,YR.viewing,ME.isAdmin,ME.email,who&&who.name,who&&who.photo,APPURL]);
   if(sig===SIDESIG&&s.firstChild){navBadges();return}
   SIDESIG=sig;var sx=s.scrollLeft,sy=s.scrollTop;s.textContent="";
-  var b=h("div","brand"),bl=h("span","sb-logo"),bi=h("img");bi.src=HUB_LOGO;bi.alt="";bl.appendChild(bi);b.appendChild(bl);
-  var bt=h("span","sb-name");bt.appendChild(h("b",null,"ក្រុមបច្ចេកទេសជីវវិទ្យា"));bt.appendChild(h("small",null,"វិទ្យាល័យព្រះស៊ីសុវត្ថិ"));b.appendChild(bt);b.appendChild(sideBtn("side-tg"));s.appendChild(b);
+  var b=h("div","brand"),bl=h("span","sb-logo"),bi=h("img");bi.src=HUB_LOGO;bi.alt="";bl.appendChild(bi);var hb=h("button","sb-home");hb.type="button";hb.title="ទំព័រដើម";hb.setAttribute("aria-label","ទំព័រដើម");hb.addEventListener("click",function(){go("home")});hb.appendChild(bl);b.appendChild(hb);
+  var bt=h("span","sb-name");bt.appendChild(h("b",null,"ក្រុមបច្ចេកទេសជីវវិទ្យា"));bt.appendChild(h("small",null,"វិទ្យាល័យព្រះស៊ីសុវត្ថិ"));hb.appendChild(bt);b.appendChild(sideBtn("side-tg"));s.appendChild(b);
   if(YR.list.length){var yw=h("div","yearbox");yw.appendChild(h("span",null,"ឆ្នាំសិក្សា"));
     var ys=h("select");ys.setAttribute("aria-label","ឆ្នាំសិក្សា");
     YR.list.slice().reverse().forEach(function(y){var o=h("option",null,kh(y)+(y===YR.current?" (បច្ចុប្បន្ន)":""));o.value=y;ys.appendChild(o)});
