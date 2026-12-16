@@ -239,7 +239,7 @@ table.dt{border-collapse:collapse;margin:10px 0;font-size:13px}
 .ob-sign{display:block;margin:26px 0 0 190px;text-align:center;line-height:2.2;white-space:nowrap}
 .ob-sign>div{display:block}
 .ob-sn{margin-top:2px}.ob-who{display:flex!important;justify-content:center;gap:110px;padding-bottom:64px}
-.ob-approve{margin:-34px 0 0 70px;line-height:2;width:max-content;max-width:calc(100% - 70px);text-align:center}.ob-ind{padding-left:0}
+.ob-approve{margin:-52px 0 0 70px;line-height:2;width:max-content;max-width:calc(100% - 70px);text-align:center}.ob-ind{padding-left:0}
 @media print{
   .obwrap{overflow:visible}
   .obdoc{width:auto;min-width:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;font-size:10.4pt}
@@ -3754,7 +3754,7 @@ function obPart3(doc,role){
   /* one plan box, written by the teacher (tp). An observer's older plan text (c3) shows instead only where the teacher wrote nothing yet. */
   var planKey=role==="teacher"||String(D.tp||"").trim()||!String(D.c3||"").trim()?"tp":"c3";
   row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
-  row([[planKey==="tp"?tcol("tp",11,"ផែនការកែលម្អ — គ្រូបង្រៀន"):obLined("c3",11,"ផែនការកែលម្អ (កំណត់ត្រាចាស់ពីអ្នកសង្កេត)"),"ob-lc",2]]);
+  row([[planKey==="tp"?tcol("tp",7,"ផែនការកែលម្អ — គ្រូបង្រៀន"):obLined("c3",7,"ផែនការកែលម្អ (កំណត់ត្រាចាស់ពីអ្នកសង្កេត)"),"ob-lc",2]]);
   doc.appendChild(t3);
 }
 
