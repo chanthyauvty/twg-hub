@@ -2104,6 +2104,10 @@ function memberEditRow(m){
 }
 
 /* ---------- Plans ---------- */
+/* "teacher · class · ម៉ោងទី 3–4 · room" — what an observation / model-class plan shows; obFromPlan reads it back */
+function slPer(x){return x.n>1?kh(x.p)+"–"+kh(x.p+x.n-1):kh(x.p)}
+function planNote(name,cls,per,room){cls=String(cls||"").trim();per=String(per||"").trim().replace(/^ម៉ោង(ទី)?\s*/,"");room=String(room||"").trim();
+  var a=[name];if(cls||room)a.push(cls||"—");if(per)a.push("ម៉ោងទី "+per);if(room)a.push(room);return a.join(" · ")}
 /* edit a member plan (popup; the typed values live in PLEDIT, so a background refresh keeps them) */
 var PLEDIT=null,PLOBS=null; /* PLOBS = ticked observers in the add form */
 function planEditForm(){
@@ -2141,21 +2145,33 @@ function renderPlans(r,person){
   f.appendChild(labeled("កាលបរិច្ឆេទគ្រោង",inputF("p_date","","date"),"p_date"));
   /* observation / model-class plan: the teacher to be observed + class, and who will observe (one plan per observer) */
   var isObs=function(t){return t==="observe"||t==="model"};
-  var tsel=selectF("p_teacher",[["","— ជ្រើសគ្រូបង្រៀន —"]].concat(S.members.slice().sort(memberCmp).map(function(m){return [m.id,m.name]})));
-  var tw=labeled("គ្រូបង្រៀនដែលត្រូវសង្កេត (ចាំបាច់)",tsel,"p_teacher"),cw=labeled("ថ្នាក់",inputF("p_cls","ឧ. 12NGS-A"),"p_cls");
+  var obTs=selectF("p_teacher",[["","— ជ្រើសគ្រូបង្រៀន —"]].concat(S.members.slice().sort(memberCmp).map(function(m){return [m.id,m.name]})));
+  var obTw=labeled("គ្រូបង្រៀនដែលត្រូវសង្កេត (ចាំបាច់)",obTs,"p_teacher"),obCw=labeled("ថ្នាក់",inputF("p_cls","ឧ. 7B"),"p_cls");
+  var obPr=labeled("ម៉ោងទី",inputF("p_per","ឧ. ៣–៤"),"p_per"),obRm=labeled("បន្ទប់",inputF("p_room","ឧ. B1"),"p_room");
+  /* the teacher's own timetable for that weekday: pick a lesson and class, period and room fill in */
+  var obSlSel=selectF("p_slot",[["","— ជ្រើសពីកាលវិភាគរបស់គ្រូ —"]]),obSl=labeled("ពីកាលវិភាគ",obSlSel,"p_slot"),slotList=[];
+  var slotsFor=function(){var tid=obTs.value,dv=($("#p_date")||{}).value;slotList=[];if(!tid||!/^\d{4}-\d{2}-\d{2}$/.test(dv||""))return;
+    var di=(new Date(dv+"T00:00:00").getDay()+6)%7;if(di>5)return;
+    slotList=ttSlots(tid).filter(function(x){return x.d===di&&x.kind!=="duty"&&x.cls}).sort(function(a,b){return a.p-b.p})};
+  var refreshSlots=function(){slotsFor();obSlSel.textContent="";var o0=h("option",null,"— ជ្រើសពីកាលវិភាគរបស់គ្រូ —");o0.value="";obSlSel.appendChild(o0);
+    slotList.forEach(function(x,i){var o=h("option",null,x.cls+" · ម៉ោងទី "+slPer(x)+(x.room?" · "+x.room:""));o.value=String(i);obSlSel.appendChild(o)});
+    obSl.hidden=!slotList.length||!isObs(PLTYPE)};
+  obSlSel.addEventListener("change",function(){if(obSlSel.value==="")return;var x=slotList[+obSlSel.value];if(!x)return;$("#p_cls").value=x.cls;$("#p_per").value=slPer(x);$("#p_room").value=x.room||""});
+  obTs.addEventListener("change",refreshSlots);
   if(!PLOBS){PLOBS={};if(meId())PLOBS[meId()]=true}
-  var obl=h("div","att");S.members.slice().sort(memberCmp).forEach(function(m){var lb=h("label"),cb=h("input");cb.type="checkbox";cb.checked=!!PLOBS[m.id];
-    cb.addEventListener("change",function(){PLOBS[m.id]=cb.checked});lb.appendChild(cb);lb.appendChild(document.createTextNode(" "+m.name));obl.appendChild(lb)});
-  var ow2=labeled("អ្នកសង្កេត (បង្កើតផែនការមួយ ក្នុងមួយអ្នកសង្កេត)",obl);ow2.className="wide";
-  f.appendChild(tw);f.appendChild(cw);f.appendChild(ow2);
+  var obList=h("div","att");S.members.slice().sort(memberCmp).forEach(function(m){var lb=h("label"),cb=h("input");cb.type="checkbox";cb.checked=!!PLOBS[m.id];
+    cb.addEventListener("change",function(){PLOBS[m.id]=cb.checked});lb.appendChild(cb);lb.appendChild(document.createTextNode(" "+m.name));obList.appendChild(lb)});
+  var obOw=labeled("អ្នកសង្កេត (បង្កើតផែនការមួយ ក្នុងមួយអ្នកសង្កេត)",obList);obOw.className="wide";
+  f.appendChild(obTw);f.appendChild(obSl);f.appendChild(obCw);f.appendChild(obPr);f.appendChild(obRm);f.appendChild(obOw);
+  setTimeout(function(){var de=$("#p_date");if(de)de.addEventListener("input",refreshSlots);refreshSlots()},0); /* after restoreDrafts has put the chosen teacher and date back */
   var nw=labeled("កំណត់សម្គាល់ (មេរៀន ថ្នាក់ ឬប្រធានបទ)",inputF("p_note"),"p_note");nw.className="wide";f.appendChild(nw);
-  var sync=function(){var o=isObs(PLTYPE);pmw.hidden=o;nw.hidden=o;tw.hidden=cw.hidden=ow2.hidden=!o};sync();
+  var sync=function(){var o=isObs(PLTYPE);pmw.hidden=o;nw.hidden=o;obTw.hidden=obCw.hidden=obPr.hidden=obRm.hidden=obOw.hidden=!o;refreshSlots()};sync();
   ts.addEventListener("change",function(){PLTYPE=ts.value;ow.hidden=PLTYPE!=="__other";if(!ow.hidden)oi.focus();sync()});
   f.appendChild(btn("+ បន្ថែមផែនការ","btn-primary",function(){var t=$("#p_type").value;
     if(isObs(t)){var tid=$("#p_teacher").value;if(!tid){toast("សូមជ្រើសគ្រូបង្រៀនដែលត្រូវសង្កេត");$("#p_teacher").focus();return}
       var obsIds=S.members.filter(function(m){return PLOBS[m.id]}).map(function(m){return m.id});
       if(!obsIds.length){toast("សូមជ្រើសអ្នកសង្កេតយ៉ាងតិចម្នាក់");return}
-      var cls=$("#p_cls").value.trim(),note=mname(tid)+(cls?" · "+cls:""),dt=$("#p_date").value,t0=Date.now();
+      var note=planNote(mname(tid),$("#p_cls").value,$("#p_per").value,$("#p_room").value),dt=$("#p_date").value,t0=Date.now();
       obsIds.forEach(function(oid,i){addNew("plans",{member:oid,type:t,date:dt,note:note,status:"planned",created:String(t0+i)})});
       toast("បានបង្កើតផែនការ "+kh(obsIds.length));return}
     if(t==="__other"){t=$("#p_type_other").value.trim();if(!t||t==="__other"){toast("សូមវាយឈ្មោះប្រភេទ");$("#p_type_other").focus();return}}
@@ -3623,7 +3639,8 @@ function obFromPlan(p){
   var parts=String(p.note||"").split(" · "),key=function(x){return String(x||"").replace(/[\s​]/g,"")},nm=key(parts[0]);
   var t=S.members.find(function(m){return key(m.name)===nm})||S.members.find(function(m){var k=key(m.name);return nm&&(k.indexOf(nm)>=0||nm.indexOf(k)>=0)});
   var obs={};if(p.member&&(!t||p.member!==t.id))obs[p.member]=1;
-  OBSET={member:t?t.id:"",observers:obs,guest:"",date:p.date||"",cls:(parts[1]||"").trim(),round:"",kind:p.type==="model"?"model":"observe",plan:p.id,planNote:p.note||""};
+  var cls="",time="",room="";parts.slice(1).forEach(function(x){x=x.trim();if(/^ម៉ោង/.test(x))time=x.replace(/^ម៉ោង/,"").trim();else if(!cls)cls=x==="—"?"":x;else if(!room)room=x});
+  OBSET={member:t?t.id:"",observers:obs,guest:"",date:p.date||"",cls:cls,time:time,room:room,round:"",kind:p.type==="model"?"model":"observe",plan:p.id,planNote:p.note||""};
   OBV.month="";dropDrafts=true;go("observe")}
 function renderObSetup(r){
   var f=OBSET;
@@ -3636,6 +3653,8 @@ function renderObSetup(r){
   var kw=h("div","wide");kw.appendChild(h("label","f","ប្រភេទ"));kw.appendChild(ks);g.appendChild(kw);
   var di=inputF("os_date","","date");di.querySelector("input").value=f.date;di.querySelector("input").addEventListener("input",function(e){f.date=e.target.value});g.appendChild(labeled("កាលបរិច្ឆេទ",di,"os_date"));
   var ci=inputF("os_cls","ឧ. 12NGS-B");ci.querySelector("input").value=f.cls;ci.querySelector("input").addEventListener("input",function(e){f.cls=e.target.value});g.appendChild(labeled("ថ្នាក់ទី",ci,"os_cls"));
+  var tmi=inputF("os_time","ឧ. ទី ៣–៤");tmi.querySelector("input").value=f.time||"";tmi.querySelector("input").addEventListener("input",function(e){f.time=e.target.value});g.appendChild(labeled("ម៉ោង",tmi,"os_time"));
+  var rmi=inputF("os_room","ឧ. B1");rmi.querySelector("input").value=f.room||"";rmi.querySelector("input").addEventListener("input",function(e){f.room=e.target.value});g.appendChild(labeled("បន្ទប់",rmi,"os_room"));
   var ri=inputF("os_round","ឧ. ១");ri.querySelector("input").value=f.round;ri.querySelector("input").addEventListener("input",function(e){f.round=e.target.value});g.appendChild(labeled("លើកទី",ri,"os_round"));
   var ow=h("div","wide");ow.appendChild(h("label","f","អ្នកសង្កេត (ជ្រើសបានច្រើននាក់)"));var at=h("div","att");
   S.members.slice().sort(memberCmp).forEach(function(m){if(m.id===f.member)return;var l=h("label"),cb=h("input");cb.type="checkbox";cb.checked=!!f.observers[m.id];
@@ -3656,7 +3675,7 @@ function renderObSetup(r){
         setStatus("ok","បានបង្កើតទម្រង់ "+kh(rows.length));OBV.kind=f.kind==="model"?"model":"observe";OBSET=null;
         var mine=rows.filter(function(o){return o.observerId&&o.observerId===meId()})[0]||rows[0];obOpen(mine);render(true)})
       .withFailureHandler(function(e){go1.disabled=false;var m=(e&&e.message||"").replace(/^Error:\s*/,"");setStatus("",m);toast("បង្កើតមិនបាន: "+m)})
-      .api_createObservations({member:f.member,observers:Object.keys(f.observers),guest:f.guest,date:f.date,cls:f.cls,round:f.round,kind:f.kind||"observe",plan:f.plan||""})});
+      .api_createObservations({member:f.member,observers:Object.keys(f.observers),guest:f.guest,date:f.date,cls:f.cls,time:f.time||"",room:f.room||"",round:f.round,kind:f.kind||"observe",plan:f.plan||""})});
   a.appendChild(go1);a.appendChild(btn("បោះបង់","btn-ghost",function(){OBSET=null;render(true)}));c.appendChild(a);r.appendChild(c);
 }
 /* ---------- Compare the observers of one session: scores side by side, average, and gaps to discuss ---------- */
