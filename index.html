@@ -2205,6 +2205,50 @@ function lcCell(member,grade,ym,w){
     t=t===""?"":String(+t);i.value=t===""?"":kh(t);if(t!==old)lcSet(member,grade,ym,w,t)});
   var c=td(i,"c");c.style.padding="4px 3px";return c;
 }
+/* ---------- export the counts table: Excel (.xlsx) or copy for Google Sheets (numbers stay numbers, so the sums still work) ---------- */
+var XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",XLSX_SRI="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+function lcExportData(){
+  var months=LCV.months&&LCV.months.length?LCV.months:lcRange(),aoa=[],merges=[],nc=5+months.length*5;
+  aoa.push(["កំណត់ត្រាចំនួនកិច្ចតែងការ · "+ymLabel(months[0])+(months.length>1?" – "+ymLabel(months[months.length-1]):"")]);
+  merges.push({s:{r:0,c:0},e:{r:0,c:nc-1}});
+  var h1=["ល.រ","គោត្តនាម នាម","ភេទ","កម្រិតថ្នាក់","សរុប"],h2=["","","","",""];
+  months.forEach(function(ym){h1.push(ymLabel(ym),"","","","");["W1","W2","W3","W4","សរុប"].forEach(function(x){h2.push(x)})});
+  aoa.push(h1,h2);
+  for(var c=0;c<5;c++)merges.push({s:{r:1,c:c},e:{r:2,c:c}});
+  months.forEach(function(ym,i){merges.push({s:{r:1,c:5+i*5},e:{r:1,c:9+i*5}})});
+  var colW=months.map(function(){return [0,0,0,0,0]}),monT=months.map(function(){return 0}),all=0,no=0;
+  S.members.slice().sort(memberCmp).forEach(function(m){
+    no++;var gs=gradesOf(m);
+    if(!gs.length){var e=[no,m.name,m.gender||"","មិនទាន់មានថ្នាក់ដែលបង្រៀន"];while(e.length<nc)e.push("");aoa.push(e);return}
+    gs.forEach(function(g){
+      var cells=[],tot=0;
+      months.forEach(function(ym,mi){var r=lcRow(m.id,g,ym),mt=0;
+        for(var w=1;w<=4;w++){var v=r?r["w"+w]:"";var has=v!==""&&v!==undefined&&v!==null;cells.push(has?lcNum(v):"");if(has){mt+=lcNum(v);colW[mi][w-1]+=lcNum(v)}}
+        cells.push(mt);colW[mi][4]+=mt;monT[mi]+=mt;tot+=mt});
+      all+=tot;aoa.push([no,m.name,m.gender||"",+g,tot].concat(cells));
+    });
+  });
+  var fr=["សរុប","","","",all];months.forEach(function(ym,mi){fr=fr.concat(colW[mi])});aoa.push(fr);
+  var cols=[{wch:5},{wch:26},{wch:7},{wch:13},{wch:8}];months.forEach(function(){for(var i=0;i<5;i++)cols.push({wch:i===4?8:6})});
+  return {aoa:aoa,merges:merges,cols:cols,from:months[0],to:months[months.length-1]};
+}
+function lcExportXlsx(){
+  var d=lcExportData();toast("កំពុងរៀបចំឯកសារ Excel…");
+  (window.XLSX?Promise.resolve():loadScript(XLSX_URL,XLSX_SRI)).then(function(){
+    var X=window.XLSX;if(!X)throw new Error("xlsx");
+    var ws=X.utils.aoa_to_sheet(d.aoa.map(function(r){return r.map(function(v){return v===""?null:v})}));
+    ws["!merges"]=d.merges;ws["!cols"]=d.cols;
+    var wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"កិច្ចតែងការ");
+    var blob=new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download="lesson-counts-"+d.from+"_"+d.to+".xlsx";
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);
+    toast("បានបង្កើតឯកសារ Excel — អាចបើកក្នុង Google Sheets បានដែរ (Drive → បញ្ចូលឯកសារ)");
+  }).catch(function(e){toast("បង្កើតមិនបាន — សូមពិនិត្យអ៊ីនធឺណិត ("+((e&&e.message)||"")+")")});
+}
+function lcCopySheet(){
+  var d=lcExportData(),t=d.aoa.map(function(r){return r.map(function(v){var x=String(v).replace(/[\t\r\n]+/g," ");return typeof v==="string"&&/^[=+\-@]/.test(x)?"'"+x:x}).join("\t")}).join("\n");
+  toast(copyText(t)?"បានចម្លង — បើក Google Sheet ថ្មី ចុចក្រឡា A1 រួចចុច Ctrl+V (Mac៖ ⌘V)":"ចម្លងមិនបាន — សូមប្រើប៊ូតុង «នាំចេញ Excel»");
+}
 function renderCounts(r){
   var months=lcRange();LCV.months=months;LCV.keys={};var last=months[months.length-1];
   var bar=h("div","no-print");bar.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px";
@@ -2217,6 +2261,8 @@ function renderCounts(r){
   var sp=h("span");sp.style.marginLeft="auto";bar.appendChild(sp);
   bar.appendChild(btn("បោះពុម្ព / PDF","btn-ghost btn-sm",function(){var st=document.createElement("style");st.textContent="@page{size:A4 landscape;margin:10mm}";document.head.appendChild(st);
     window.print();setTimeout(function(){st.remove()},1000)}));
+  bar.appendChild(btn("នាំចេញ Excel","btn-ghost btn-sm",lcExportXlsx));
+  bar.appendChild(btn("ចម្លងទៅ Google Sheet","btn-ghost btn-sm",lcCopySheet));
   if(ME.isAdmin&&!ro())bar.appendChild(btn(LCV.imp?"បិទការនាំចូល":"នាំចូលពី Google Sheet","btn-ghost btn-sm",function(){LCV.imp=LCV.imp?null:{url:"",year:String(+ymNow().slice(0,4)-(+ymNow().slice(5,7)<9?1:0))};render(true)}));
   r.appendChild(bar);
   if(LCV.imp)r.appendChild(importPanel());
