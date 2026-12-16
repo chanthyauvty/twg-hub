@@ -2105,7 +2105,7 @@ function memberEditRow(m){
 
 /* ---------- Plans ---------- */
 /* edit a member plan (popup; the typed values live in PLEDIT, so a background refresh keeps them) */
-var PLEDIT=null;
+var PLEDIT=null,PLOBS=null; /* PLOBS = ticked observers in the add form */
 function planEditForm(){
   var F=PLEDIT,c=h("div","card hol-form no-print");c.appendChild(h("h4",null,"កែផែនការ"));
   var g=h("div","form");
@@ -2118,7 +2118,8 @@ function planEditForm(){
   ts.addEventListener("change",function(){F.type=ts.value;ow.hidden=F.type!=="__other";if(!ow.hidden)oi.focus()});g.appendChild(ow);
   var di=inputF("pe_date","","date");bindText(di.querySelector("input"),function(){return F.date},function(v){F.date=v});g.appendChild(labeled("កាលបរិច្ឆេទគ្រោង",di,"pe_date"));
   var ni=inputF("pe_note"),nn=ni.querySelector("input");bindText(nn,function(){return F.note},function(v){F.note=v});var nw=labeled("កំណត់សម្គាល់ (មេរៀន ថ្នាក់ ឬប្រធានបទ)",ni,"pe_note");nw.className="wide";g.appendChild(nw);
-  c.appendChild(g);
+  var hint=h("p","hint","ផែនការសង្កេត / ថ្នាក់និទស្សន៍៖ សរសេរជា «ឈ្មោះគ្រូ · ថ្នាក់» ដើម្បីឱ្យប៊ូតុង «បង្កើតទម្រង់សង្កេត» ផ្គូផ្គងឈ្មោះគ្រូដោយស្វ័យប្រវត្តិ។");hint.style.marginTop="6px";
+  c.appendChild(g);c.appendChild(hint);
   var bx=h("div");bx.style.cssText="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap";
   bx.appendChild(btn("រក្សាទុក","btn-primary",function(){
     var t=F.type==="__other"?String(F.other||"").trim():F.type;
@@ -2130,17 +2131,33 @@ function planEditForm(){
 function renderPlans(r,person){
   if(PLEDIT)popCard(planEditForm(),function(){PLEDIT=null;render(true)});
   var c=h("div","card");var f=h("div","form");
-  var pm=memberSel("p_mem");if(person)pm.value=person;f.appendChild(labeled("សមាជិក",pm,"p_mem"));
+  var pm=memberSel("p_mem");if(person)pm.value=person;var pmw=labeled("សមាជិក",pm,"p_mem");f.appendChild(pmw);
   var ts=selectF("p_type",Object.keys(TYPES).map(function(k){return [k,TYPES[k]]}).concat([["__other","ផ្សេងៗ (សរសេរបញ្ចូល)…"]]));ts.value=PLTYPE;
   f.appendChild(labeled("ប្រភេទ",ts,"p_type"));
   var ow=labeled("ប្រភេទផ្សេងៗ (វាយបញ្ចូល)",inputF("p_type_other","ឧ. ប្រកួតសិស្សពូកែ"),"p_type_other");ow.hidden=PLTYPE!=="__other";
   var oi=ow.querySelector("input");oi.maxLength=60;oi.setAttribute("list","p_type_list");
   var dl=document.createElement("datalist");dl.id="p_type_list";customTypes().forEach(function(t){var o=document.createElement("option");o.value=t;dl.appendChild(o)});ow.appendChild(dl);
-  ts.addEventListener("change",function(){PLTYPE=ts.value;ow.hidden=PLTYPE!=="__other";if(!ow.hidden)oi.focus()});
   f.appendChild(ow);
   f.appendChild(labeled("កាលបរិច្ឆេទគ្រោង",inputF("p_date","","date"),"p_date"));
+  /* observation / model-class plan: the teacher to be observed + class, and who will observe (one plan per observer) */
+  var isObs=function(t){return t==="observe"||t==="model"};
+  var tsel=selectF("p_teacher",[["","— ជ្រើសគ្រូបង្រៀន —"]].concat(S.members.slice().sort(memberCmp).map(function(m){return [m.id,m.name]})));
+  var tw=labeled("គ្រូបង្រៀនដែលត្រូវសង្កេត (ចាំបាច់)",tsel,"p_teacher"),cw=labeled("ថ្នាក់",inputF("p_cls","ឧ. 12NGS-A"),"p_cls");
+  if(!PLOBS){PLOBS={};if(meId())PLOBS[meId()]=true}
+  var obl=h("div","att");S.members.slice().sort(memberCmp).forEach(function(m){var lb=h("label"),cb=h("input");cb.type="checkbox";cb.checked=!!PLOBS[m.id];
+    cb.addEventListener("change",function(){PLOBS[m.id]=cb.checked});lb.appendChild(cb);lb.appendChild(document.createTextNode(" "+m.name));obl.appendChild(lb)});
+  var ow2=labeled("អ្នកសង្កេត (បង្កើតផែនការមួយ ក្នុងមួយអ្នកសង្កេត)",obl);ow2.className="wide";
+  f.appendChild(tw);f.appendChild(cw);f.appendChild(ow2);
   var nw=labeled("កំណត់សម្គាល់ (មេរៀន ថ្នាក់ ឬប្រធានបទ)",inputF("p_note"),"p_note");nw.className="wide";f.appendChild(nw);
+  var sync=function(){var o=isObs(PLTYPE);pmw.hidden=o;nw.hidden=o;tw.hidden=cw.hidden=ow2.hidden=!o};sync();
+  ts.addEventListener("change",function(){PLTYPE=ts.value;ow.hidden=PLTYPE!=="__other";if(!ow.hidden)oi.focus();sync()});
   f.appendChild(btn("+ បន្ថែមផែនការ","btn-primary",function(){var t=$("#p_type").value;
+    if(isObs(t)){var tid=$("#p_teacher").value;if(!tid){toast("សូមជ្រើសគ្រូបង្រៀនដែលត្រូវសង្កេត");$("#p_teacher").focus();return}
+      var obsIds=S.members.filter(function(m){return PLOBS[m.id]}).map(function(m){return m.id});
+      if(!obsIds.length){toast("សូមជ្រើសអ្នកសង្កេតយ៉ាងតិចម្នាក់");return}
+      var cls=$("#p_cls").value.trim(),note=mname(tid)+(cls?" · "+cls:""),dt=$("#p_date").value,t0=Date.now();
+      obsIds.forEach(function(oid,i){addNew("plans",{member:oid,type:t,date:dt,note:note,status:"planned",created:String(t0+i)})});
+      toast("បានបង្កើតផែនការ "+kh(obsIds.length));return}
     if(t==="__other"){t=$("#p_type_other").value.trim();if(!t||t==="__other"){toast("សូមវាយឈ្មោះប្រភេទ");$("#p_type_other").focus();return}}
     addNew("plans",{member:$("#p_mem").value,type:t,date:$("#p_date").value,note:$("#p_note").value.trim(),status:"planned",created:String(Date.now())})}));
   if(!ro()){c.appendChild(f);r.appendChild(c);r.appendChild(h("div")).style.height="12px"}
