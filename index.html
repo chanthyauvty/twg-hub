@@ -3741,7 +3741,7 @@ function obPart3(doc,role){
   doc.appendChild(h("div","ob-band moul","ផ្នែកទី III : កំណត់ហេតុនៃការសង្កេត"));
   row([[jt?"កំណត់ត្រាមតិយល់ឃើញ (សំយោគពីអ្នកសង្កេតទាំងអស់)":"កំណត់ត្រាមតិយល់ឃើញ","ob-peach moul ob-c",2]]);
   row([["ដំណើរការទូទៅនៃការបង្រៀន","ob-peach moul",2]]);
-  row([[obLined("gen",14,"ដំណើរការទូទៅនៃការបង្រៀន"),"ob-lc",2]]);
+  row([[obLined("gen",22,"ដំណើរការទូទៅនៃការបង្រៀន"),"ob-lc",2]]);
   row([["ការប្រឹក្សាលើការបង្រៀន","moul ob-c",2]]);
   row([[OBS,"moul ob-c"],[TCH,"moul ob-c"]]);
   row([["១.ចំណុចល្អដែលគ្រូបង្រៀនធ្វើបានល្អ៖","moul",2]]);
@@ -3754,7 +3754,7 @@ function obPart3(doc,role){
   /* one plan box, written by the teacher (tp). An observer's older plan text (c3) shows instead only where the teacher wrote nothing yet. */
   var planKey=role==="teacher"||String(D.tp||"").trim()||!String(D.c3||"").trim()?"tp":"c3";
   row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
-  row([[planKey==="tp"?tcol("tp",7,"ផែនការកែលម្អ — គ្រូបង្រៀន"):obLined("c3",7,"ផែនការកែលម្អ (កំណត់ត្រាចាស់ពីអ្នកសង្កេត)"),"ob-lc",2]]);
+  row([[planKey==="tp"?tcol("tp",11,"ផែនការកែលម្អ — គ្រូបង្រៀន"):obLined("c3",11,"ផែនការកែលម្អ (កំណត់ត្រាចាស់ពីអ្នកសង្កេត)"),"ob-lc",2]]);
   doc.appendChild(t3);
 }
 
