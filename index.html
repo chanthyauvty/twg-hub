@@ -3301,11 +3301,11 @@ function obNew(){
   OB._base={member:"",observer:"",date:"",cls:"",lesson:"",data:"{}"};OB._orig=obSnap(OB);
 }
 /* the teacher's form shows the lesson (observers' mean scores + merged text, read-only): laid over the form's own data, never saved back */
-var OBVIEW_ALWAYS=["s","n","gen","c1o","c2o","c3","c1t","c2t"],OBVIEW_IFEMPTY=["round","subject","time","room","total","absent","chap","ln","less","content","ld","lm","ly","sak","be","gd","gm","gy"];
+var OBVIEW_ALWAYS=["s","n","gen","c1o","c2o","c3"],OBVIEW_IFEMPTY=["round","subject","time","room","total","absent","chap","ln","less","content","ld","lm","ly","sak","be","gd","gm","gy"];
 function obViewed(ob,own){var d=Object.assign(obBlank(),own);
   if(obRoleOf({data:d})==="teacher"&&ob.view){OBVIEW_ALWAYS.forEach(function(k){if(ob.view[k]!==undefined)d[k]=ob.view[k]});OBVIEW_IFEMPTY.forEach(function(k){if(!String(own[k]||"").trim()&&ob.view[k]!==undefined&&ob.view[k]!=="")d[k]=ob.view[k]})}
   if(!d.s)d.s={};if(!d.n)d.n={};return d}
-function obOwnOf(ob){return obRoleOf(ob)==="teacher"?Object.assign({},ob._own||{},{tl:ob.data.tl||"",ti:ob.data.ti||"",tp:ob.data.tp||""}):ob.data}
+function obOwnOf(ob){return obRoleOf(ob)==="teacher"?Object.assign({},ob._own||{},{c1t:ob.data.c1t||"",c2t:ob.data.c2t||"",tl:ob.data.tl||"",ti:ob.data.ti||"",tp:ob.data.tp||""}):ob.data}
 function obOpen(rec){var d={};try{d=JSON.parse(rec.data||"{}")}catch(e){}
   var vw=null;try{vw=rec.view?JSON.parse(rec.view):null}catch(e){}
   OB=Object.assign({},rec,{data:Object.assign(obBlank(),d),isNew:false,view:vw,_own:d});OB.data=obViewed(OB,d);if(!OB.data.s)OB.data.s={};if(!OB.data.n)OB.data.n={};
@@ -3472,7 +3472,7 @@ function obPending(){var me=meId();if(!me)return 0;return obSessions().filter(fu
 function obSum1(res){var d={};try{d=JSON.parse(res.data||"{}")}catch(e){}
   return {id:res.id,member:res.member,observer:res.observer,observerId:res.observerId||"",session:res.session||"",date:res.date,cls:res.cls,lesson:res.lesson,created:res.created,createdBy:res.createdBy,plan:res.plan||"",
     scored:String(Object.keys(d.s||{}).length),sum:String(obSum(d)),kind:d.kind==="model"?"model":"observe",role:d.role==="teacher"||d.role==="joint"?d.role:"",
-    filled:(d.tl||d.ti||d.tp)?"1":"",final:d.final?String(d.final.at||"1"):"",finalBy:d.final?String(d.final.by||""):""}}
+    filled:(d.c1t||d.c2t||d.tl||d.ti||d.tp)?"1":"",final:d.final?String(d.final.at||"1"):"",finalBy:d.final?String(d.final.by||""):""}}
 function obPutSum(res){var s1=obSum1(res),i=S.observations.findIndex(function(x){return x.id===res.id});if(i>=0)S.observations[i]=s1;else S.observations.push(s1);mut++;return s1}
 /* delete a whole lesson (every observer's form + the teacher's form + the joint report): the person who created it, or an admin */
 function obCanDelete(g){return !ro()&&(ME.isAdmin||g.forms.concat(g.teacher||[]).every(function(o){return o.createdBy===ME.email}))}
@@ -3727,31 +3727,33 @@ function renderObDoc(r){
   /* the teacher's form: only the three boxes are writable; the lesson data above is fixed */
   if(role==="teacher")[].forEach.call(doc.querySelectorAll("input,select,textarea,button"),function(e){if(!e.closest(".ob-ed"))e.disabled=true});
 }
-/* Part III by role: observer's form (teacher column only for older text) · teacher's form (3 boxes) · joint report (everything together) */
+/* Part III as on the paper form: two columns, observers (left) | teacher (right), for «1. good points» and «2. points to develop»; the plan (3) spans both.
+   Observer's form: right column shown but locked (the teacher writes it in the teacher's form) · teacher's form: right column + follow-up plan writable · joint report: all writable.
+   The older teacher boxes (tl / ti) show only when they already hold text. */
 function obPart3(doc,role){
-  var D=OB.data,legacyT=!!(String(D.c1t||"").trim()||String(D.c2t||"").trim());
+  var D=OB.data,jt=role==="joint"||role==="teacher",oldT=jt&&!!(String(D.tl||"").trim()||String(D.ti||"").trim());
   var ed=function(key,n,label){var b=obLined(key,n,label);b.classList.add("ob-ed");return b};
+  var tb=function(key,n,label){return role==="teacher"?ed(key,n,label):obLined(key,n,label)};
+  var tcol=function(key,n,label){var b=tb(key,n,label);if(role==="")b.querySelector("textarea").disabled=true;return b};
   var t3=h("table","obt ob-t3"),cg3=h("colgroup");["50%","50%"].forEach(function(w){var c=h("col");c.style.width=w;cg3.appendChild(c)});t3.appendChild(cg3);
   var row=function(cells){var tr=h("tr");cells.forEach(function(x){obCell(tr,x[0],x[1],x[2])});t3.appendChild(tr);return tr};
-  {
-    var jt=role==="joint"||role==="teacher",two=legacyT,tb=function(key,n,label){return role==="teacher"?ed(key,n,label):obLined(key,n,label)};
-    doc.appendChild(h("div","ob-band moul","ផ្នែកទី III : កំណត់ហេតុនៃការសង្កេត"));
-    row([[jt?"កំណត់ត្រាមតិយល់ឃើញ (សំយោគពីអ្នកសង្កេតទាំងអស់)":"កំណត់ត្រាមតិយល់ឃើញ","ob-peach moul ob-c",2]]);
-    row([["ដំណើរការទូទៅនៃការបង្រៀន","ob-peach moul",2]]);
-    row([[obLined("gen",22,"ដំណើរការទូទៅនៃការបង្រៀន"),"ob-lc",2]]);
-    row([["ការប្រឹក្សាលើការបង្រៀន","moul ob-c",2]]);
-    if(two)row([["ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន","moul ob-c"],["គ្រូបង្រៀន","moul ob-c"]]);else row([["ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន","moul ob-c",2]]);
-    row([["១.ចំណុចល្អដែលគ្រូបង្រៀនធ្វើបានល្អ៖","moul",2]]);
-    row(two?[[obLined("c1o",8,"ចំណុចល្អ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc"],[obLined("c1t",8,"ចំណុចល្អ — គ្រូបង្រៀន"),"ob-lc"]]:[[obLined("c1o",8,"ចំណុចល្អ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc",2]]);
-    row([["២.ចំណុចដែលគ្រូបង្រៀនគួរយកទៅអភិវឌ្ឍន៍បន្ថែម៖","moul",2]]);
-    row(two?[[obLined("c2o",8,"ចំណុចគួរអភិវឌ្ឍ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc"],[obLined("c2t",8,"ចំណុចគួរអភិវឌ្ឍ — គ្រូបង្រៀន"),"ob-lc"]]:[[obLined("c2o",8,"ចំណុចគួរអភិវឌ្ឍ — ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន"),"ob-lc",2]]);
-    if(jt){row([[role==="teacher"?"ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (សូមសរសេរ ៣ ប្រអប់នេះ)":"ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (ពីទម្រង់គ្រូ)","ob-peach moul ob-c",2]]);
-      row([["ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន","moul ob-c"],["ចំណុចកែលម្អរបស់គ្រូបង្រៀន","moul ob-c"]]);
-      row([[tb("tl",8,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc"],[tb("ti",8,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc"]])}
-    row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
-    row([[obLined("c3",11,"ផែនការកែលម្អ"),"ob-lc",2]]);
-    if(jt){row([["ផែនការបន្តរបស់គ្រូបង្រៀន","moul",2]]);row([[tb("tp",8,"ផែនការបន្តរបស់គ្រូបង្រៀន"),"ob-lc",2]])}
-  }
+  var OBS="ជំនួយការគ្រប់គ្រង/ប្រធាន/អនុប្រធាន",TCH="គ្រូបង្រៀន";
+  doc.appendChild(h("div","ob-band moul","ផ្នែកទី III : កំណត់ហេតុនៃការសង្កេត"));
+  row([[jt?"កំណត់ត្រាមតិយល់ឃើញ (សំយោគពីអ្នកសង្កេតទាំងអស់)":"កំណត់ត្រាមតិយល់ឃើញ","ob-peach moul ob-c",2]]);
+  row([["ដំណើរការទូទៅនៃការបង្រៀន","ob-peach moul",2]]);
+  row([[obLined("gen",22,"ដំណើរការទូទៅនៃការបង្រៀន"),"ob-lc",2]]);
+  row([["ការប្រឹក្សាលើការបង្រៀន","moul ob-c",2]]);
+  row([[OBS,"moul ob-c"],[TCH,"moul ob-c"]]);
+  row([["១.ចំណុចល្អដែលគ្រូបង្រៀនធ្វើបានល្អ៖","moul",2]]);
+  row([[obLined("c1o",8,"ចំណុចល្អ — "+OBS),"ob-lc"],[tcol("c1t",8,"ចំណុចល្អ — "+TCH),"ob-lc"]]);
+  row([["២.ចំណុចដែលគ្រូបង្រៀនគួរយកទៅអភិវឌ្ឍន៍បន្ថែម៖","moul",2]]);
+  row([[obLined("c2o",8,"ចំណុចគួរអភិវឌ្ឍ — "+OBS),"ob-lc"],[tcol("c2t",8,"ចំណុចគួរអភិវឌ្ឍ — "+TCH),"ob-lc"]]);
+  if(oldT){row([["ការឆ្លុះបញ្ចាំងរបស់គ្រូបង្រៀន (កំណត់ត្រាចាស់)","ob-peach moul ob-c",2]]);
+    row([["ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន","moul ob-c"],["ចំណុចកែលម្អរបស់គ្រូបង្រៀន","moul ob-c"]]);
+    row([[tb("tl",8,"ចំណុចខ្វះខាតរបស់គ្រូបង្រៀន"),"ob-lc"],[tb("ti",8,"ចំណុចកែលម្អរបស់គ្រូបង្រៀន"),"ob-lc"]])}
+  row([["៣. ផែនការកែលម្អ ដែលត្រូវយកទៅអភិវឌ្ឍបន្ថែមសម្រាប់បង្រៀនពេលក្រោយ","moul",2]]);
+  row([[obLined("c3",11,"ផែនការកែលម្អ"),"ob-lc",2]]);
+  if(jt){row([["ផែនការបន្តរបស់គ្រូបង្រៀន","moul",2]]);row([[tb("tp",8,"ផែនការបន្តរបស់គ្រូបង្រៀន"),"ob-lc",2]])}
   doc.appendChild(t3);
 }
 
